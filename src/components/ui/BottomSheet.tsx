@@ -1,0 +1,115 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { ChevronDown } from 'lucide-react';
+
+/**
+ * Bottom sheet used for all writing-environment selectors
+ * (template, font, soundscape, appearance). Soft rounded stationery sheet.
+ */
+export function BottomSheet({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}) {
+  const [mounted, setMounted] = useState(open);
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+      const t = window.setTimeout(() => setMounted(false), 280);
+      return () => {
+        window.clearTimeout(t);
+        document.body.style.overflow = '';
+      };
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-end justify-center" role="dialog" aria-modal="true" aria-label={title}>
+      <button
+        aria-label="Close"
+        className={`absolute inset-0 bg-[var(--pp-overlay)] transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}
+        onClick={onClose}
+      />
+      <div
+        className={`relative w-full max-w-lg rounded-t-[var(--pp-radius-xl)] border-t border-[var(--pp-line)] bg-[var(--pp-cream)] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-[var(--pp-shadow-lg)] transition-transform duration-300 ease-[var(--pp-ease)] ${
+          open ? 'translate-y-0' : 'translate-y-full'
+        }`}
+        style={{ maxHeight: '78dvh', display: 'flex', flexDirection: 'column' }}
+      >
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[var(--pp-line-strong)]" />
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-[15px] font-bold text-[var(--pp-ink)]">{title}</h3>
+          <button
+            onClick={onClose}
+            className="rounded-full p-1.5 text-[var(--pp-ink-faint)] transition-colors hover:bg-[var(--pp-petal-soft)] hover:text-[var(--pp-ink)]"
+            aria-label="Close panel"
+          >
+            <ChevronDown className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="overflow-y-auto overscroll-contain">{children}</div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** One selectable row inside a BottomSheet. */
+export function SheetOption({
+  selected,
+  onClick,
+  title,
+  subtitle,
+  preview,
+  disabled,
+}: {
+  selected?: boolean;
+  onClick: () => void;
+  title: string;
+  subtitle?: string;
+  preview?: ReactNode;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex w-full items-center gap-3 rounded-[var(--pp-radius-md)] border px-3.5 py-3 text-left transition-all duration-[var(--pp-dur)] ${
+        selected
+          ? 'border-[var(--pp-petal-deep)] bg-[var(--pp-petal-soft)] shadow-[var(--pp-shadow-sm)]'
+          : 'border-transparent bg-[var(--pp-surface)] hover:border-[var(--pp-line)] hover:shadow-[var(--pp-shadow-sm)]'
+      } disabled:opacity-50`}
+    >
+      {preview && <div className="shrink-0">{preview}</div>}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[14px] font-bold text-[var(--pp-ink)]">{title}</p>
+        {subtitle && <p className="truncate text-[12px] text-[var(--pp-ink-faint)]">{subtitle}</p>}
+      </div>
+      {selected && (
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--pp-petal-deep)] text-[10px] font-bold text-white">
+          ✓
+        </span>
+      )}
+    </button>
+  );
+}

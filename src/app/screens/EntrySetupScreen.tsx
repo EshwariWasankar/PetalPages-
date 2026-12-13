@@ -1,0 +1,223 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { ArrowLeft, ChevronRight, Music, Palette, Type } from 'lucide-react';
+import { Mascot } from '../../components/mascot/Mascot';
+import { PetalButton, DecoLabel } from '../../components/ui/PetalButton';
+import { BottomSheet, SheetOption } from '../../components/ui/BottomSheet';
+import { BlossomSprig, DecoLayer, Petal } from '../../components/decorations/Decorations';
+import { TemplateBackdrop } from '../../components/templates/TemplateBackdrop';
+import { WRITING_FONTS, type WritingFontId } from '../../domain/constants/fonts';
+import { SOUNDSCAPES } from '../../domain/constants/soundscapes';
+import { MY_COLOR_SWATCHES, TEMPLATE_LIST, type TemplateId } from '../../domain/constants/templates';
+import type { WritingInitState } from './WritingScreen';
+
+type SheetKind = 'template' | 'font' | 'sound' | 'color' | null;
+
+/**
+ * Entry preparation screen (spec §22): choose environment, font, soundscape,
+ * then Start Writing. Nothing here is mandatory — defaults are sensible.
+ */
+export function EntrySetupScreen() {
+  const navigate = useNavigate();
+  const [templateId, setTemplateId] = useState<TemplateId>('adaptive-diary');
+  const [fontId, setFontId] = useState<WritingFontId>('quicksand');
+  const [soundscapeId, setSoundscapeId] = useState('silence');
+  const [customColor, setCustomColor] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<SheetKind>(null);
+
+  const template = TEMPLATE_LIST.find((t) => t.id === templateId)!;
+  const font = WRITING_FONTS.find((f) => f.id === fontId)!;
+  const soundscape = SOUNDSCAPES.find((s) => s.id === soundscapeId)!;
+
+  const startWriting = () => {
+    const state: WritingInitState = {
+      templateId,
+      fontId,
+      soundscapeId,
+      customColor: templateId === 'my-color' ? customColor : null,
+      adaptiveEnabled: template.allowsAdaptivePalette,
+    };
+    navigate('/write/new', { state });
+  };
+
+  return (
+    <div className="pp-screen">
+      <TemplateBackdrop templateId={templateId} decor={false} className="flex flex-col">
+        <DecoLayer>
+          <div className="absolute -right-10 top-16 opacity-40"><Petal size={18} color={template.palette.accent} /></div>
+          <div className="absolute left-6 bottom-24 opacity-30"><Petal size={12} color={template.palette.accent} /></div>
+        </DecoLayer>
+
+        {/* header */}
+        <header className="relative z-10 flex items-center gap-3 px-4 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+          <button
+            onClick={() => navigate(-1)}
+            aria-label="Back"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pp-line)] bg-[var(--pp-surface)]/90 text-[var(--pp-ink-soft)] shadow-[var(--pp-shadow-sm)]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div>
+            <DecoLabel>New entry</DecoLabel>
+            <h1 className="text-[19px] font-bold text-[var(--pp-ink)]">Set the mood of the page</h1>
+          </div>
+        </header>
+
+        {/* mascot */}
+        <div className="relative z-10 mt-1 flex justify-center">
+          <Mascot expression="side-peeking" size="md" hideBubble />
+        </div>
+
+        {/* setup card */}
+        <div className="relative z-10 mx-auto mt-4 w-full max-w-md flex-1 px-4">
+          <div className="rounded-[var(--pp-radius-xl)] border border-[var(--pp-line)] bg-[var(--pp-surface)]/95 p-4 shadow-[var(--pp-shadow-md)] backdrop-blur-sm">
+            <DecoLabel className="mb-2 block">Writing environment</DecoLabel>
+
+            {/* environment picker */}
+            <button
+              onClick={() => setSheet('template')}
+              className="mb-3 flex w-full items-center justify-between rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-cream)] px-3.5 py-3 text-left"
+            >
+              <span className="flex items-center gap-2.5">
+                <span className="h-8 w-8 rounded-lg border border-[var(--pp-line)]" style={{ background: template.palette.bg }} />
+                <span>
+                  <span className="block text-[14px] font-bold text-[var(--pp-ink)]">{template.name}</span>
+                  <span className="block text-[11.5px] text-[var(--pp-ink-faint)]">{template.tagline}</span>
+                </span>
+              </span>
+              <Palette className="h-4 w-4 text-[var(--pp-ink-faint)]" />
+            </button>
+
+            {/* font picker */}
+            <button
+              onClick={() => setSheet('font')}
+              className="mb-3 flex w-full items-center justify-between rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-cream)] px-3.5 py-3 text-left"
+            >
+              <span className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-line)] bg-white text-[15px]" style={{ fontFamily: font.cssFamily }}>
+                  Aa
+                </span>
+                <span className="text-[14px] font-bold text-[var(--pp-ink)]">{font.label}</span>
+              </span>
+              <Type className="h-4 w-4 text-[var(--pp-ink-faint)]" />
+            </button>
+
+            {/* soundscape picker */}
+            <button
+              onClick={() => setSheet('sound')}
+              className="mb-4 flex w-full items-center justify-between rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-cream)] px-3.5 py-3 text-left"
+            >
+              <span className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-line)] bg-white">
+                  <Music className="h-4 w-4 text-[var(--pp-petal-deep)]" />
+                </span>
+                <span>
+                  <span className="block text-[14px] font-bold text-[var(--pp-ink)]">{soundscape.name}</span>
+                  <span className="block text-[11.5px] text-[var(--pp-ink-faint)]">
+                    {soundscape.id === 'silence' ? 'Quiet writing' : 'Soundscape'}
+                  </span>
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 text-[var(--pp-ink-faint)]" />
+            </button>
+
+            <PetalButton size="lg" className="w-full" onClick={startWriting}>
+              Start writing
+            </PetalButton>
+            <p className="mt-3 text-center text-[11.5px] leading-relaxed text-[var(--pp-ink-faint)]">
+              Everything stays on this device. AI companion features are optional and off until you say yes.
+            </p>
+          </div>
+
+          <div className="mt-4 flex justify-center opacity-60">
+            <BlossomSprig size={44} color={template.palette.accent} />
+          </div>
+        </div>
+      </TemplateBackdrop>
+
+      {/* sheets */}
+      <BottomSheet open={sheet === 'template'} onClose={() => setSheet(null)} title="Writing environment">
+        <div className="grid grid-cols-2 gap-2.5 pb-2">
+          {TEMPLATE_LIST.map((t) => {
+            const active = templateId === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTemplateId(t.id)}
+                className={`relative overflow-hidden rounded-[var(--pp-radius-md)] border-2 p-3 text-left transition-all ${
+                  active ? 'border-[var(--pp-petal-deep)] shadow-[var(--pp-shadow-md)]' : 'border-[var(--pp-line)] hover:border-[var(--pp-petal)]'
+                }`}
+                style={{ background: t.palette.bg }}
+              >
+                <div className="mb-2 flex h-10 items-center gap-1 overflow-hidden rounded-lg px-2" style={{ background: t.palette.paper }}>
+                  <span className="h-1.5 w-8 rounded-full" style={{ background: t.palette.accent }} />
+                  <span className="h-1 w-5 rounded-full opacity-60" style={{ background: t.palette.ink }} />
+                </div>
+                <p className="text-[13px] font-bold" style={{ color: t.palette.ink }}>{t.name}</p>
+                <p className="mt-0.5 text-[10.5px] leading-tight" style={{ color: t.palette.ink, opacity: 0.65 }}>{t.tagline}</p>
+                {active && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--pp-petal-deep)] text-[10px] font-bold text-white">✓</span>}
+              </button>
+            );
+          })}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={sheet === 'font'} onClose={() => setSheet(null)} title="Writing font">
+        <div className="space-y-2 pb-2">
+          {WRITING_FONTS.map((f) => (
+            <SheetOption
+              key={f.id}
+              selected={fontId === f.id}
+              onClick={() => setFontId(f.id)}
+              title={f.label}
+              subtitle={f.sample}
+              preview={
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--pp-line)] bg-[var(--pp-surface)] text-[18px]" style={{ fontFamily: f.cssFamily }}>
+                  Aa
+                </span>
+              }
+            />
+          ))}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Journal soundscape">
+        <div className="space-y-2 pb-2">
+          {SOUNDSCAPES.map((s) => (
+            <SheetOption
+              key={s.id}
+              selected={soundscapeId === s.id}
+              onClick={() => setSoundscapeId(s.id)}
+              title={s.name}
+              subtitle={s.id === 'silence' ? 'Write in quiet' : template.recommendedSoundscapes.includes(s.id) ? 'Recommended for this page' : undefined}
+            />
+          ))}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={sheet === 'color'} onClose={() => setSheet(null)} title="My color">
+        <div className="grid grid-cols-5 gap-2.5 pb-3">
+          {MY_COLOR_SWATCHES.map((c) => (
+            <button
+              key={c}
+              onClick={() => { setCustomColor(c); setTemplateId('my-color'); }}
+              className={`aspect-square rounded-full border-2 transition-transform hover:scale-105 ${customColor === c ? 'border-[var(--pp-ink)]' : 'border-transparent'}`}
+              style={{ background: c }}
+              aria-label={`Color ${c}`}
+            />
+          ))}
+        </div>
+        <label className="flex items-center gap-3 rounded-[var(--pp-radius-md)] bg-[var(--pp-surface)] px-3.5 py-3">
+          <input
+            type="color"
+            value={customColor ?? '#f7ead9'}
+            onChange={(e) => { setCustomColor(e.target.value); setTemplateId('my-color'); }}
+            className="h-9 w-12 cursor-pointer rounded-lg border border-[var(--pp-line)] bg-transparent p-1"
+            aria-label="Custom color picker"
+          />
+          <span className="text-[13px] font-bold text-[var(--pp-ink)]">Pick any color</span>
+        </label>
+      </BottomSheet>
+    </div>
+  );
+}

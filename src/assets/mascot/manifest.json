@@ -1,0 +1,130 @@
+[
+  {
+    "src": "angry.png",
+    "src_size": 5836541,
+    "src_dims": "2048x2048",
+    "out": "angry.webp",
+    "out_size": 33962,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "anxious.png",
+    "src_size": 5064680,
+    "src_dims": "2048x2048",
+    "out": "anxious.webp",
+    "out_size": 27058,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "concerned.png",
+    "src_size": 6790570,
+    "src_dims": "2048x2048",
+    "out": "concerned.webp",
+    "out_size": 35864,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "curious.png",
+    "src_size": 5105285,
+    "src_dims": "2048x2048",
+    "out": "curious.webp",
+    "out_size": 26928,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "excited.png",
+    "src_size": 4822006,
+    "src_dims": "2048x2048",
+    "out": "excited.webp",
+    "out_size": 29260,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "frustrated.png",
+    "src_size": 4910778,
+    "src_dims": "2048x2048",
+    "out": "frustrated.webp",
+    "out_size": 28490,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "happy.png",
+    "src_size": 7323033,
+    "src_dims": "2048x2048",
+    "out": "happy.webp",
+    "out_size": 34648,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "laughing.png",
+    "src_size": 5504468,
+    "src_dims": "2048x2048",
+    "out": "laughing.webp",
+    "out_size": 30820,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "neutral_listening.png",
+    "src_size": 5996400,
+    "src_dims": "2048x2048",
+    "out": "neutral-listening.webp",
+    "out_size": 26214,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "pissed.png",
+    "src_size": 5509622,
+    "src_dims": "2048x2048",
+    "out": "pissed.webp",
+    "out_size": 29236,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "proud.png",
+    "src_size": 6379086,
+    "src_dims": "2048x2048",
+    "out": "proud.webp",
+    "out_size": 32708,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "shock.png",
+    "src_size": 5689198,
+    "src_dims": "2048x2048",
+    "out": "shock.webp",
+    "out_size": 26562,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "side_peeking.png",
+    "src_size": 6065713,
+    "src_dims": "1530x2719",
+    "out": "side-peeking.webp",
+    "out_size": 26052,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "sleepy.png",
+    "src_size": 7053371,
+    "src_dims": "2048x2048",
+    "out": "sleepy.webp",
+    "out_size": 32050,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "welcome_peeking.png",
+    "src_size": 4976560,
+    "src_dims": "2304x1788",
+    "out": "welcome-peeking.webp",
+    "out_size": 28022,
+    "out_dims": "512x512"
+  },
+  {
+    "src": "wink.png",
+    "src_size": 5232676,
+    "src_dims": "2048x2048",
+    "out": "wink.webp",
+    "out_size": 26984,
+    "out_dims": "512x512"
+  }
+]

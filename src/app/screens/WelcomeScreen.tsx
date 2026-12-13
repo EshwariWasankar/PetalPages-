@@ -1,125 +1,189 @@
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
-import { Heart, Calendar, Plus, Sparkles } from 'lucide-react';
-import { PixelBorder } from '../components/PixelBorder';
-import { MascotCompanion } from '../components/MascotCompanion';
-import { PixelHeart, PixelStar } from '../components/DecoPixels';
+import { Calendar, ChevronRight, Notebook } from 'pixelarticons/react';
+import { Mascot } from '../../components/mascot/Mascot';
+import { BottomNav } from '../../components/navigation/BottomNav';
+import { PetalButton, DecoLabel } from '../../components/ui/PetalButton';
+import { EntryCard } from '../../components/diary/EntryCard';
+import { DecoLayer, Petal, Sparkle, BlossomSprig } from '../../components/decorations/Decorations';
+import { DEMO_ENTRIES } from '../fixtures/demoEntries';
 
-const recentEntries = [
-  { id: 1, date: 'May 27, 2026', mood: '😊', preview: 'Today was absolutely wonderful! I finally finished that project...', color: 'var(--mood-happy)' },
-  { id: 2, date: 'May 26, 2026', mood: '😌', preview: 'Quiet Sunday morning with coffee and thoughts...', color: 'var(--mood-neutral)' },
-  { id: 3, date: 'May 24, 2026', mood: '🥺', preview: 'Missing those summer days when everything felt simpler...', color: 'var(--mood-nostalgic)' },
+/** Rotating gentle greetings — local metadata only, no LLM calls (spec §19). */
+const GREETINGS = [
+  'A little space for yourself today.',
+  'Write whenever you\'re ready.',
+  'Your page is waiting, softly.',
+  'However today went — it belongs here.',
+  'No need to be profound. Just honest.',
 ];
+
+function timeGreeting(): string {
+  const h = new Date().getHours();
+  if (h < 5) return 'Still up, night owl?';
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  if (h < 21) return 'Good evening';
+  return 'Good night';
+}
 
 export function WelcomeScreen() {
   const navigate = useNavigate();
 
+  const { dateLabel, subtitle } = useMemo(() => {
+    const now = new Date();
+    const dateLabel = now.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+    });
+    const dayOfYear = Math.floor(
+      (now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000,
+    );
+    return {
+      dateLabel,
+      subtitle: GREETINGS[dayOfYear % GREETINGS.length],
+    };
+  }, []);
+
+  // ⚠️ Phase-1 fixture: real entries arrive with the repository in Phase 2.
+  const recent = DEMO_ENTRIES.slice(0, 5);
+
   return (
-    <div className="min-h-screen p-4" style={{ background: 'linear-gradient(180deg, var(--petal-pink-light) 0%, var(--cream) 100%)' }}>
-      {/* Decorative elements */}
-      <div className="absolute top-8 right-6 pulse-glow">
-        <PixelHeart />
-      </div>
-      <div className="absolute top-32 left-8 pulse-glow">
-        <PixelStar />
-      </div>
-      <div className="absolute top-64 right-12 opacity-20">
-        <PixelHeart />
-      </div>
-      <div className="absolute bottom-32 left-6 opacity-15">
-        <PixelStar />
-      </div>
-
-      <div className="max-w-md mx-auto pt-8 pb-20">
-        {/* Mascot Welcome */}
-        <div className="mb-8 flex flex-col items-center">
-          <MascotCompanion
-            emotion="happy"
-            message="Welcome back! Ready to write? 🌸"
-            position="bottom"
-            size="large"
-          />
-        </div>
-
-        {/* Title */}
-        <div className="text-center mb-8">
-          <h1 className="pixel-font text-2xl mb-2" style={{ color: 'var(--petal-pink-dark)' }}>
-            ✧ PetalPages ✧
-          </h1>
-          <p className="text-sm text-gray-600">Your cozy emotional diary companion</p>
-        </div>
-
-        {/* New Entry Button */}
-        <button
-          onClick={() => navigate('/template-selection')}
-          className="w-full mb-6 bg-[var(--petal-pink)] border-4 border-black p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all"
-        >
-          <div className="flex items-center justify-center gap-2">
-            <Plus className="w-5 h-5" />
-            <span className="font-semibold">New Entry</span>
+    <div className="pp-screen relative overflow-hidden">
+      {/* ambient backdrop */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(180deg, #fdf0f4 0%, var(--pp-cream) 42%, #f6f1f8 100%)',
+        }}
+      />
+      <DecoLayer>
+        <div className="absolute -left-14 top-24 h-56 w-56 rounded-full bg-[var(--pp-petal-soft)] opacity-50 blur-3xl" />
+        <div className="absolute -right-16 top-64 h-64 w-64 rounded-full bg-[#e6e9f4] opacity-60 blur-3xl" />
+        {[
+          { top: '18%', left: '8%', d: '0s' },
+          { top: '30%', left: '90%', d: '3s' },
+          { top: '52%', left: '6%', d: '6s' },
+          { top: '70%', left: '92%', d: '1.5s' },
+        ].map((p, i) => (
+          <div
+            key={i}
+            className="absolute"
+            style={{ top: p.top, left: p.left, animation: `pp-drift-down ${13 + i * 2}s linear ${p.d} infinite`, ['--pp-drift-x' as string]: i % 2 ? '-20px' : '20px', ['--pp-petal-opacity' as string]: 0.35 }}
+          >
+            <Petal size={12 + i * 2} color="var(--pp-petal)" />
           </div>
-        </button>
+        ))}
+        <div className="absolute right-5 top-40 opacity-50"><Sparkle size={14} /></div>
+        <div className="absolute left-4 bottom-40 opacity-40"><Sparkle size={10} color="var(--pp-petal-deep)" /></div>
+      </DecoLayer>
 
-        {/* Recent Entries */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-lg">Recent Memories</h2>
-            <button
-              onClick={() => navigate('/recent')}
-              className="text-sm underline"
+      <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-4 pt-6">
+        {/* ── Greeting card with peeking mascot ─────────────── */}
+        <section className="relative mt-20">
+          {/* mascot peeks over the card's top edge — bottom ~1/3 tucks behind it */}
+          <div className="absolute -top-[74px] left-1/2 z-20 -translate-x-1/2">
+            <Mascot expression="welcome-peeking" variant="peek" size="lg" hideBubble />
+          </div>
+
+          <div
+            className="relative rounded-[var(--pp-radius-xl)] border border-[var(--pp-line)] px-6 pb-6 pt-12 text-center shadow-[var(--pp-shadow-md)]"
+            style={{
+              background:
+                'linear-gradient(180deg, #fffdf9 0%, #fff6ef 100%)',
+            }}
+          >
+            {/* washi tape accents */}
+            <div className="absolute -top-2.5 left-8 h-5 w-16 -rotate-6 rounded-sm bg-[rgba(255,181,197,0.45)] shadow-sm" />
+            <div className="absolute -top-2 left-32 h-5 w-12 rotate-3 rounded-sm bg-[rgba(211,164,81,0.35)] shadow-sm" />
+
+            <DecoLabel>{dateLabel}</DecoLabel>
+            <h1 className="mt-2 text-[26px] font-bold leading-tight text-[var(--pp-ink)]">
+              {timeGreeting()}
+            </h1>
+            <p className="mt-1.5 text-[14px] font-medium text-[var(--pp-ink-soft)]">
+              {subtitle}
+            </p>
+
+            <PetalButton
+              size="lg"
+              className="mt-5 w-full"
+              icon={<Notebook width={20} height={20} />}
+              onClick={() => navigate('/new')}
             >
-              View All
+              New Entry
+            </PetalButton>
+          </div>
+        </section>
+
+        {/* ── Quick actions ─────────────────────────────────── */}
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <button
+            onClick={() => navigate('/archive')}
+            className="flex items-center justify-between rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)]/85 px-4 py-3 shadow-[var(--pp-shadow-sm)] transition-all duration-[var(--pp-dur)] hover:shadow-[var(--pp-shadow-md)]"
+          >
+            <span className="text-[13px] font-bold text-[var(--pp-ink)]">All entries</span>
+            <ChevronRight width={16} height={16} color="var(--pp-ink-faint)" />
+          </button>
+          <button
+            onClick={() => navigate('/calendar')}
+            className="flex items-center justify-between rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)]/85 px-4 py-3 shadow-[var(--pp-shadow-sm)] transition-all duration-[var(--pp-dur)] hover:shadow-[var(--pp-shadow-md)]"
+          >
+            <span className="flex items-center gap-1.5 text-[13px] font-bold text-[var(--pp-ink)]">
+              <Calendar width={15} height={15} color="var(--pp-petal-deep)" />
+              By date
+            </span>
+            <ChevronRight width={16} height={16} color="var(--pp-ink-faint)" />
+          </button>
+        </div>
+
+        {/* ── Recent entries ────────────────────────────────── */}
+        <section className="mt-6 flex-1">
+          <div className="mb-3 flex items-end justify-between">
+            <div>
+              <DecoLabel>Recent</DecoLabel>
+              <h2 className="text-[17px] font-bold text-[var(--pp-ink)]">Your latest pages</h2>
+            </div>
+            <button
+              onClick={() => navigate('/archive')}
+              className="pb-0.5 text-[12.5px] font-bold text-[var(--pp-petal-deep)] underline-offset-2 hover:underline"
+            >
+              See more
             </button>
           </div>
 
-          <div className="space-y-3">
-            {recentEntries.map((entry) => (
-              <div
-                key={entry.id}
-                onClick={() => navigate(`/entry/${entry.id}`)}
-                className="border-3 border-black bg-white p-4 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] transition-all cursor-pointer"
-                style={{ borderLeft: `6px solid ${entry.color}` }}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="text-2xl">{entry.mood}</div>
-                  <div className="flex-1">
-                    <div className="text-xs text-gray-500 mb-1">{entry.date}</div>
-                    <p className="text-sm line-clamp-2">{entry.preview}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Browse by Date Button */}
-        <button
-          onClick={() => navigate('/date-search')}
-          className="w-full bg-white border-4 border-black p-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all"
-        >
-          <div className="flex items-center justify-center gap-2">
-            <Calendar className="w-5 h-5" />
-            <span className="font-semibold">Browse by Date</span>
-          </div>
-        </button>
+          {recent.length === 0 ? (
+            <div className="flex flex-col items-center rounded-[var(--pp-radius-lg)] border border-dashed border-[var(--pp-line-strong)] bg-[var(--pp-surface)]/60 px-6 py-10 text-center">
+              <BlossomSprig size={48} color="var(--pp-petal)" className="mb-3 opacity-70" />
+              <p className="text-[14px] font-bold text-[var(--pp-ink)]">Nothing here yet</p>
+              <p className="mt-1 text-[12.5px] text-[var(--pp-ink-faint)]">
+                Your first entry is just a tap away.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {recent.map((e) => (
+                <EntryCard
+                  key={e.id}
+                  entry={{
+                    id: e.id,
+                    title: e.title,
+                    preview: e.preview,
+                    dateLabel: e.dateLabel,
+                    moodLabel: e.mood,
+                    templateId: e.templateId,
+                    favorite: e.favorite,
+                  }}
+                  onClick={() => navigate(`/entry/${e.id}`)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
 
-      {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 bg-[var(--petal-pink)] border-t-4 border-black p-4">
-        <div className="max-w-md mx-auto flex justify-around">
-          <button onClick={() => navigate('/')} className="flex flex-col items-center gap-1">
-            <Heart className="w-6 h-6 fill-black" />
-            <span className="text-xs">Home</span>
-          </button>
-          <button onClick={() => navigate('/recent')} className="flex flex-col items-center gap-1">
-            <Calendar className="w-6 h-6" />
-            <span className="text-xs">Recent</span>
-          </button>
-          <button onClick={() => navigate('/settings')} className="flex flex-col items-center gap-1">
-            <Sparkles className="w-6 h-6" />
-            <span className="text-xs">Settings</span>
-          </button>
-        </div>
-      </div>
+      <BottomNav />
     </div>
   );
 }

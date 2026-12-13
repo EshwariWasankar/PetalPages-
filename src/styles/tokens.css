@@ -1,0 +1,219 @@
+/* ==========================================================================
+   PetalPages design tokens
+   Cozy stationery diary — soft salmon pink, warm cream, muted pastels,
+   delicate lace/ribbon details, subtle retro pixel accents.
+   ========================================================================== */
+
+:root {
+  /* --- Brand palette (approved foundation) --- */
+  --pp-petal: #ffb5c5;        /* petal pink */
+  --pp-petal-soft: #ffd9e2;   /* petal pink, lighter */
+  --pp-petal-deep: #e58aa0;   /* petal pink, deeper for text accents */
+  --pp-cream: #fff8f0;        /* warm cream */
+  --pp-cream-deep: #f7ecd9;   /* deeper cream for paper edges */
+  --pp-ink: #28252b;          /* soft dark ink (never pure black) */
+  --pp-ink-soft: #5c5560;     /* secondary text */
+  --pp-ink-faint: #8d8590;    /* tertiary text */
+  --pp-gold: #d3a451;         /* muted gold */
+  --pp-gold-soft: #ecd9b4;
+
+  /* --- Semantic surfaces --- */
+  --pp-surface: #fffdf9;      /* card/paper surface */
+  --pp-surface-warm: #fdf3e7;
+  --pp-overlay: rgba(40, 37, 43, 0.38);
+
+  /* --- Lines & borders --- */
+  --pp-line: rgba(40, 37, 43, 0.10);
+  --pp-line-strong: rgba(40, 37, 43, 0.16);
+
+  /* --- Radii --- */
+  --pp-radius-sm: 10px;
+  --pp-radius-md: 16px;
+  --pp-radius-lg: 22px;
+  --pp-radius-xl: 28px;
+  --pp-radius-pill: 999px;
+
+  /* --- Shadows (soft, diffuse — stationery feel) --- */
+  --pp-shadow-sm: 0 1px 2px rgba(40, 37, 43, 0.05), 0 2px 8px rgba(40, 37, 43, 0.05);
+  --pp-shadow-md: 0 2px 6px rgba(40, 37, 43, 0.06), 0 8px 24px rgba(40, 37, 43, 0.08);
+  --pp-shadow-lg: 0 4px 12px rgba(40, 37, 43, 0.07), 0 18px 48px rgba(40, 37, 43, 0.12);
+  --pp-shadow-petal: 0 6px 20px rgba(255, 181, 197, 0.35);
+
+  /* --- Spacing rhythm --- */
+  --pp-space-xs: 4px;
+  --pp-space-sm: 8px;
+  --pp-space-md: 16px;
+  --pp-space-lg: 24px;
+  --pp-space-xl: 32px;
+  --pp-space-2xl: 48px;
+
+  /* --- Type scale --- */
+  --pp-text-xs: 0.6875rem;    /* 11px — tiny labels only */
+  --pp-text-sm: 0.8125rem;    /* 13px */
+  --pp-text-base: 0.9375rem;  /* 15px */
+  --pp-text-lg: 1.125rem;     /* 18px */
+  --pp-text-xl: 1.375rem;     /* 22px */
+  --pp-text-2xl: 1.75rem;     /* 28px */
+
+  /* --- Motion --- */
+  --pp-dur-fast: 140ms;
+  --pp-dur: 240ms;
+  --pp-dur-slow: 480ms;
+  --pp-ease: cubic-bezier(0.22, 0.9, 0.32, 1);
+  --pp-palette-dur: 2200ms;   /* spec: palette transitions ~1.5–3s */
+
+  /* --- Writing fonts (six approved) --- */
+  --pp-font-quicksand: 'Quicksand', sans-serif;
+  --pp-font-caveat: 'Caveat', cursive;
+  --pp-font-patrick: 'Patrick Hand', cursive;
+  --pp-font-lora: 'Lora', serif;
+  --pp-font-nunito: 'Nunito', sans-serif;
+  --pp-font-kalam: 'Kalam', cursive;
+
+  /* --- Template palettes (base; adaptive variants derived in TS) --- */
+  --tpl-sakura-bg: #fff7fa;
+  --tpl-sakura-paper: #fffafb;
+  --tpl-sakura-accent: #dda0b8;
+  --tpl-sakura-ink: #6d4457;
+
+  --tpl-cafe-bg: #fff8ed;
+  --tpl-cafe-paper: #fffdf6;
+  --tpl-cafe-accent: #b28e72;
+  --tpl-cafe-ink: #5d4634;
+
+  --tpl-cloud-bg: #f7faff;
+  --tpl-cloud-paper: #fdfeff;
+  --tpl-cloud-accent: #99a9ca;
+  --tpl-cloud-ink: #46536e;
+
+  --tpl-vintage-bg: #faf3e5;
+  --tpl-vintage-paper: #fdf8ec;
+  --tpl-vintage-accent: #b49a69;
+  --tpl-vintage-ink: #5c5344;
+
+  /* --- Adaptive diary (default ambient pastel) --- */
+  --tpl-adaptive-bg: linear-gradient(180deg, #fdf0f4 0%, #f6f0fa 55%, #eef3f8 100%);
+  --tpl-adaptive-paper: #fffafc;
+  --tpl-adaptive-accent: #d8b4c8;
+  --tpl-adaptive-ink: #4c4450;
+
+  /* --- My Color default --- */
+  --tpl-mycolor-bg: #f7ead9;
+  --tpl-mycolor-paper: #fffaf0;
+  --tpl-mycolor-accent: #c9a06c;
+  --tpl-mycolor-ink: #4a3f33;
+}
+
+/* ==========================================================================
+   Base element styling
+   ========================================================================== */
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--pp-cream);
+  color: var(--pp-ink);
+  overscroll-behavior-y: none;
+}
+
+/* Safe-area aware app shell */
+.pp-app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.pp-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Notebook ruling helper (used inside paper surfaces) */
+.pp-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--pp-line) 31px,
+    var(--pp-line) 32px
+  );
+}
+
+/* Soft petal-colored focus ring */
+:focus-visible {
+  outline: 2px solid var(--pp-petal-deep);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Reduced motion: respect OS setting globally */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Mascot expression crossfade */
+@keyframes pp-mascot-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pp-mascot-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.pp-mascot-fade-in { animation: pp-mascot-in var(--pp-dur-slow) var(--pp-ease) both; }
+.pp-mascot-fade-out { animation: pp-mascot-out var(--pp-dur) ease both; }
+
+/* Gentle ambient drift for decorative layers (respects reduced-motion via global rule) */
+@keyframes pp-drift-down {
+  0% { transform: translate3d(0, -8%, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: var(--pp-petal-opacity, 0.5); }
+  88% { opacity: var(--pp-petal-opacity, 0.5); }
+  100% { transform: translate3d(var(--pp-drift-x, 24px), 105%, 0) rotate(40deg); opacity: 0; }
+}
+@keyframes pp-float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes pp-steam {
+  0% { transform: translateY(0) scaleX(1); opacity: 0; }
+  25% { opacity: 0.55; }
+  100% { transform: translateY(-26px) scaleX(1.6); opacity: 0; }
+}
+@keyframes pp-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  50% { opacity: 0.8; transform: scale(1.05); }
+}
+@keyframes pp-cloud-drift {
+  0% { transform: translateX(-12%); }
+  100% { transform: translateX(12%); }
+}
+
+/* Contenteditable placeholder */
+.pp-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--pp-ink-faint);
+  font-style: italic;
+  pointer-events: none;
+}
+
+/* Hide scrollbars on horizontal chip rails while keeping scroll */
+.pp-no-scrollbar {
+  scrollbar-width: none;
+}
+.pp-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

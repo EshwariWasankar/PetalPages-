@@ -1,9 +1,42 @@
-@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Press+Start+2P&display=swap');
+/* PetalPages fonts — bundled locally via Fontsource (no remote font requests). */
 
-body {
-  font-family: 'Quicksand', sans-serif;
+/* UI sans — Quicksand (default interface), Nunito (soft body alternative) */
+@import '@fontsource/quicksand/latin-400.css';
+@import '@fontsource/quicksand/latin-500.css';
+@import '@fontsource/quicksand/latin-600.css';
+@import '@fontsource/quicksand/latin-700.css';
+@import '@fontsource/nunito/latin-400.css';
+@import '@fontsource/nunito/latin-600.css';
+@import '@fontsource/nunito/latin-700.css';
+@import '@fontsource/nunito/latin-800.css';
+
+/* Writing fonts */
+@import '@fontsource/caveat/latin-400.css';
+@import '@fontsource/caveat/latin-600.css';
+@import '@fontsource/caveat/latin-700.css';
+@import '@fontsource/patrick-hand/latin-400.css';
+@import '@fontsource/lora/latin-400.css';
+@import '@fontsource/lora/latin-500.css';
+@import '@fontsource/lora/latin-600.css';
+@import '@fontsource/kalam/latin-400.css';
+@import '@fontsource/kalam/latin-700.css';
+
+/* Decorative pixel accents */
+@import '@fontsource/pixelify-sans/latin-400.css';
+@import '@fontsource/pixelify-sans/latin-500.css';
+@import '@fontsource/pixelify-sans/latin-600.css';
+@import '@fontsource/press-start-2p/latin-400.css';
+
+:root {
+  --font-ui: 'Quicksand', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', 'Quicksand', system-ui, sans-serif;
+  --font-serif: 'Lora', Georgia, serif;
+  --font-pixel: 'Pixelify Sans', 'Press Start 2P', monospace;
+  --font-retro: 'Press Start 2P', monospace;
 }
 
-.pixel-font {
-  font-family: 'Press Start 2P', cursive;
+body {
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }

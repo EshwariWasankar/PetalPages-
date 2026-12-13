@@ -27,8 +27,32 @@ Legend: ⬜ NOT STARTED · 🔵 IN PROGRESS · 🟢 IMPLEMENTED · ✅ TESTED ·
 - [ ] `pnpm-workspace.yaml` removed — npm chosen as package manager (documented)
 - [ ] Old Desktop copy untouched (never accessed)
 
-## Phase 1 — Visual redesign and design system — ⬜ NOT STARTED
-**Gate:** owner must explicitly approve Home screen, Writing screen, palette, mascot positioning, typography, template direction.
+## Phase 1 — Visual redesign and design system — 🔵 IN PROGRESS (awaiting visual approval gate)
+
+- [x] Reviewed palette/template references + spec palettes (could not view JPGs directly — implemented from spec hex palettes; owner review will validate)
+- [x] Old RPG/pixel-border UI replaced on Home, Writing, New Entry, Splash
+- [x] Centralized design tokens → `src/styles/tokens.css` (colors, radii, soft shadows, spacing, motion, template palettes)
+- [x] Fonts bundled via Fontsource (no remote requests): Quicksand, Nunito, Caveat, Patrick Hand, Lora, Kalam, Pixelify Sans, Press Start 2P
+- [x] Pixelarticons React icons installed and used in nav/dock
+- [x] Reusable components: PetalButton/PetalChip/DecoLabel, BottomSheet/SheetOption, BottomNav (5 destinations), EntryCard, Mascot (16-expression WebP, crossfade, preload), decorations (Petal/Sparkle/Blossom/WashiTape/LaceStrip/RibbonBow/PixelFlower), TemplateBackdrop + PaperSurface (layered template engine)
+- [x] All 16 mascot PNGs normalized → 512×512 WebP, alpha preserved, 92.3 MB → 0.47 MB (`scripts/optimize_mascots.py`; originals untouched)
+- [x] Home screen redesigned: welcome-peeking mascot over greeting card, time-aware greeting, New Entry CTA, quick actions, 5 recent entries (⚠️ temporary demo fixture), bottom nav
+- [x] Writing screen redesigned: immersive fixed-viewport layout, paper surface w/ texture+lines, contentEditable editor w/ real B/I/U/lists/undo/redo, font+size controls, template/font/soundscape/color sheets, small corner mascot, control dock above keyboard
+- [x] New Entry prep screen (`/new`): environment/font/soundscape pickers → Start Writing
+- [x] Splash refreshed (no fake % loader), NotFoundScreen added, canonical routes wired (secondary routes → transitional prototype screens)
+- [x] Screenshots: `design/screenshots/phase1/` — 5 viewports × splash/home/new + writing states (empty, typed, sheets, sakura, my-color, keyboard-open)
+- [x] Automated checks: build ✅ typecheck ✅ lint ✅ (1 pre-existing warning) test ✅ 2/2; layout-check 36/36 PASS (mascot loaded, no h-overflow @320–430px, dock visible with keyboard open)
+- [ ] **Owner visual approval — REQUIRED before Phase 2**
+- [ ] Secondary screens redesign (after approval)
+- [ ] Template preview cards / remaining Phase 1 polish
+
+**Known Phase-1 limitations (explicitly temporary):**
+- Home "recent entries" use `src/app/fixtures/demoEntries.ts` — marked temporary, replaced by real repository in Phase 2.
+- Writing screen does not persist yet (Phase 2); status chip honestly says "Draft".
+- Soundscape/font/template selections are stored in component state only (audio Phase 4, persistence Phase 2/3).
+- "Adaptive colors" toggle is present but palette adaptation engine lands in Phase 3/5.
+- Secondary screens (archive/calendar/profile/settings/trash/etc.) still show prototype design — transitional routes only.
+- Emotion→mascot on writing screen uses a tiny local keyword hint for visual demo only — NOT the AI system (Phase 5/6).
 
 ## Phase 2 — Local database and core diary — ⬜ NOT STARTED
 
