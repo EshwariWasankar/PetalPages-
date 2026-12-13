@@ -1,0 +1,294 @@
+/* PetalPages Pixel & Retro Styles */
+
+/* Pixel-style scrollbar */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--cream);
+  border: 2px solid var(--black);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--petal-pink);
+  border: 2px solid var(--black);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--petal-pink-dark);
+}
+
+/* Pixel-style selection */
+::selection {
+  background: var(--petal-pink);
+  color: var(--black);
+}
+
+::-moz-selection {
+  background: var(--petal-pink);
+  color: var(--black);
+}
+
+/* Remove outline on focus for mouse users, keep for keyboard users */
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Pixel cursor effect (optional - can be fun!) */
+button,
+a,
+[role="button"] {
+  cursor: pointer;
+}
+
+/* Smooth transitions for mood changes */
+.mood-transition {
+  transition: background-color 0.5s ease, border-color 0.3s ease;
+}
+
+/* Pixel art image rendering */
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+}
+
+/* Subtle animations */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.float-animation {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* Retro text shadow for headers */
+.pixel-text-shadow {
+  text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.2);
+}
+
+/* Mobile-friendly tap highlights */
+* {
+  -webkit-tap-highlight-color: rgba(255, 181, 197, 0.3);
+}
+
+/* Prevent text selection on buttons */
+button {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+
+/* Cozy shadows for depth */
+.cozy-shadow {
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -2px rgba(0, 0, 0, 0.1),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Soft glow effect */
+.soft-glow {
+  box-shadow:
+    0 0 20px rgba(255, 181, 197, 0.3),
+    0 0 40px rgba(255, 181, 197, 0.1);
+}
+
+/* Paper curl effect */
+.paper-curl::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,0.05) 50%);
+  border-radius: 0 0 4px 0;
+  pointer-events: none;
+}
+
+/* Scanline effect for retro feel */
+.scanlines::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.02) 2px,
+    rgba(0, 0, 0, 0.02) 4px
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Cozy hover lift */
+.hover-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Pixel scale on hover */
+.pixel-hover:hover {
+  image-rendering: pixelated;
+  transform: scale(1.05);
+}
+
+/* Sticker peel effect */
+@keyframes peel {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-2deg) translateY(-2px);
+  }
+}
+
+.sticker-peel:hover {
+  animation: peel 0.5s ease-in-out;
+}
+
+/* Rainbow shimmer */
+@keyframes rainbow-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.rainbow-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--petal-pink),
+    var(--sakura-pink),
+    var(--gold),
+    var(--dreamy-blue),
+    var(--petal-pink)
+  );
+  background-size: 200% 100%;
+  animation: rainbow-shimmer 3s ease infinite;
+}
+
+/* Pinterest Dotted/Grid Bullet Journal Paper Texture */
+.paper-journal {
+  background-color: var(--cream);
+  position: relative;
+}
+
+.paper-journal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 145, 164, 0.12) 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+  z-index: 1;
+}
+
+/* Notebook Horizontal Lined Sheet */
+.paper-lined {
+  background-color: #ffffff;
+  background-image: repeating-linear-gradient(transparent, transparent 31px, rgba(255, 145, 164, 0.14) 31px, rgba(255, 145, 164, 0.14) 32px);
+  background-size: 100% 32px;
+  line-height: 32px;
+  position: relative;
+}
+
+/* Washi Tapes for Scrapbook Aesthetic */
+.washi-tape-pink {
+  position: absolute;
+  width: 70px;
+  height: 18px;
+  background-color: rgba(255, 145, 164, 0.6);
+  border: 1px dashed rgba(255, 255, 255, 0.8);
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.05);
+  pointer-events: none;
+  z-index: 10;
+  backdrop-filter: blur(0.5px);
+}
+
+.washi-tape-blue {
+  position: absolute;
+  width: 70px;
+  height: 18px;
+  background-color: rgba(226, 236, 245, 0.75);
+  border: 1px dashed rgba(255, 255, 255, 0.8);
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.05);
+  pointer-events: none;
+  z-index: 10;
+  backdrop-filter: blur(0.5px);
+}
+
+.washi-tape-beige {
+  position: absolute;
+  width: 70px;
+  height: 18px;
+  background-color: rgba(245, 230, 211, 0.75);
+  border: 1px dashed rgba(255, 255, 255, 0.8);
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.05);
+  pointer-events: none;
+  z-index: 10;
+  backdrop-filter: blur(0.5px);
+}
+
+/* Soft Lace/Scalloped Edge Accent */
+.lace-divider {
+  height: 8px;
+  background-image: radial-gradient(circle at 4px 100%, transparent 4px, var(--petal-pink-light) 4px);
+  background-size: 8px 8px;
+  background-repeat: repeat-x;
+  width: 100%;
+}
+
+.lace-divider-white {
+  height: 8px;
+  background-image: radial-gradient(circle at 4px 100%, transparent 4px, #ffffff 4px);
+  background-size: 8px 8px;
+  background-repeat: repeat-x;
+  width: 100%;
+}
+
+/* Pinterest-style soft shadows */
+.pinterest-shadow {
+  box-shadow: 0 4px 20px -2px rgba(255, 145, 164, 0.15), 0 2px 6px -1px rgba(0, 0, 0, 0.06);
+}
+
+.pinterest-shadow-hover {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.pinterest-shadow-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px -2px rgba(255, 145, 164, 0.22), 0 4px 12px -1px rgba(0, 0, 0, 0.08);
+}
+
