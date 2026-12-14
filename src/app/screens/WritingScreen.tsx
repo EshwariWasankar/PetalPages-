@@ -10,7 +10,7 @@ import { TemplatePreview } from '../../components/templates/TemplatePreview';
 import { BottomSheet, SheetOption } from '../../components/ui/BottomSheet';
 import { SheetDecor } from '../../components/templates/PaperDecor';
 
-import { DecoLabel } from '../../components/ui/PetalButton';
+import { DecoLabel, PetalButton } from '../../components/ui/PetalButton';
 import { WRITING_FONTS, writingFontById, type WritingFontId } from '../../domain/constants/fonts';
 import { SOUNDSCAPES, soundscapeById } from '../../domain/constants/soundscapes';
 import { MY_COLOR_SWATCHES, TEMPLATE_LIST, templateById, type TemplateId } from '../../domain/constants/templates';
@@ -250,6 +250,7 @@ export function WritingScreen() {
                   setTemplateId(t.id);
                   // Adopt the template's recommended font unless user overrides later
                   if (init.fontId == null) setFontId(t.defaultFont as WritingFontId);
+                  setSheet(null);
                 }}
                 className={`relative overflow-hidden rounded-[var(--pp-radius-md)] border-2 p-2.5 text-left transition-all ${
                   active ? 'border-[var(--pp-petal-deep)] shadow-[var(--pp-shadow-md)]' : 'border-[var(--pp-line)] hover:border-[var(--pp-petal)]'
@@ -289,7 +290,7 @@ export function WritingScreen() {
             <SheetOption
               key={f.id}
               selected={fontId === f.id}
-              onClick={() => { applyFont(f.id); }}
+              onClick={() => { applyFont(f.id); setSheet(null); }}
               title={f.label}
               subtitle={f.sample}
               preview={
@@ -314,7 +315,7 @@ export function WritingScreen() {
             <SheetOption
               key={s.id}
               selected={soundscapeId === s.id}
-              onClick={() => setSoundscapeId(s.id)}
+              onClick={() => { setSoundscapeId(s.id); setSheet(null); }}
               title={s.name}
               subtitle={s.id === 'silence' ? 'Write in quiet' : recommended.includes(s.id) ? 'Recommended' : undefined}
               preview={
@@ -355,6 +356,9 @@ export function WritingScreen() {
           Your color stays fixed while you write. Companion expressions may still react;
           colors will not change on their own in this mode.
         </p>
+        <PetalButton size="md" className="mt-3 w-full" onClick={() => setSheet(null)}>
+          Done
+        </PetalButton>
       </BottomSheet>
     </div>
   );

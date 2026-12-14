@@ -21,6 +21,22 @@ export function BottomSheet({
   children: ReactNode;
 }) {
   const [mounted, setMounted] = useState(open);
+  // Track the *visual* viewport so the sheet stays above the on-screen
+  // keyboard even where `interactive-widget` is unsupported (iOS Safari).
+  const [viewport, setViewport] = useState({ height: 0, offsetTop: 0 });
+
+  useEffect(() => {
+    const vp = window.visualViewport;
+    if (!vp) return;
+    const onResize = () => setViewport({ height: vp.height, offsetTop: vp.offsetTop });
+    vp.addEventListener('resize', onResize);
+    vp.addEventListener('scroll', onResize);
+    onResize();
+    return () => {
+      vp.removeEventListener('resize', onResize);
+      vp.removeEventListener('scroll', onResize);
+    };
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -46,7 +62,13 @@ export function BottomSheet({
   if (!mounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-end justify-center" role="dialog" aria-modal="true" aria-label={title}>
+    <div
+      className="fixed inset-x-0 bottom-0 z-[90] flex items-end justify-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      style={viewport.height ? { height: viewport.height, transform: `translateY(${viewport.offsetTop}px)` } : undefined}
+    >
       <button
         aria-label="Close"
         className={`absolute inset-0 bg-[var(--pp-overlay)] transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}

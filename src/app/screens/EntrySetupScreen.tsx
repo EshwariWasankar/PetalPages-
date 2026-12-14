@@ -165,7 +165,7 @@ export function EntrySetupScreen() {
             return (
               <button
                 key={t.id}
-                onClick={() => setTemplateId(t.id)}
+                onClick={() => { setTemplateId(t.id); setSheet(null); }}
                 className={`relative overflow-hidden rounded-[var(--pp-radius-md)] border-2 p-2.5 text-left transition-all ${
                   active ? 'border-[var(--pp-petal-deep)] shadow-[var(--pp-shadow-md)]' : 'border-[var(--pp-line)] hover:border-[var(--pp-petal)]'
                 }`}
@@ -187,7 +187,7 @@ export function EntrySetupScreen() {
             <SheetOption
               key={f.id}
               selected={fontId === f.id}
-              onClick={() => setFontId(f.id)}
+              onClick={() => { setFontId(f.id); setSheet(null); }}
               title={f.label}
               subtitle={f.sample}
               preview={
@@ -206,7 +206,7 @@ export function EntrySetupScreen() {
             <SheetOption
               key={s.id}
               selected={soundscapeId === s.id}
-              onClick={() => setSoundscapeId(s.id)}
+              onClick={() => { setSoundscapeId(s.id); setSheet(null); }}
               title={s.name}
               subtitle={s.id === 'silence' ? 'Write in quiet' : template.recommendedSoundscapes.includes(s.id) ? 'Recommended for this page' : undefined}
             />
@@ -236,6 +236,9 @@ export function EntrySetupScreen() {
           />
           <span className="text-[13px] font-bold text-[var(--pp-ink)]">Pick any color</span>
         </label>
+        <PetalButton size="md" className="mt-3 w-full" onClick={() => setSheet(null)}>
+          Done
+        </PetalButton>
       </BottomSheet>
     </div>
   );
