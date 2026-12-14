@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { DecoLabel } from './PetalButton';
+import { audio } from '../../services/audio/AudioManager';
 
 /** Standard sub-screen header: back button + eyebrow + title + optional action. */
 export function ScreenHeader({
@@ -52,7 +53,7 @@ export function Toggle({
       aria-checked={checked}
       aria-label={label}
       disabled={disabled}
-      onClick={() => onChange(!checked)}
+      onClick={() => { const next = !checked; if (next) audio.playSfx('toggle'); onChange(next); }}
       className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-[var(--pp-dur)] ${
         checked ? 'bg-[var(--pp-petal-deep)]' : 'bg-[var(--pp-line-strong)]'
       } ${disabled ? 'opacity-40' : ''}`}

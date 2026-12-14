@@ -29,6 +29,8 @@ import { listPresets, savePreset, deletePreset, type TemplatePreset } from '../.
 import { resolveEntryPalette, normalizeHex, type PaperStyle } from '../../domain/palette/palettes';
 import { AttachmentImage, Sticker, insertImageFile, insertSticker, imageFilesFrom } from '../editor/extensions';
 import { STICKERS, STICKER_CATEGORIES, stickerSvg, type StickerCategory } from '../editor/stickerArt';
+import { audio } from '../../services/audio/AudioManager';
+import { SoundPreviewButton } from '../../components/ui/SoundPreview';
 
 /** State passed from the /new preparation screen. */
 export interface WritingInitState {
@@ -63,7 +65,7 @@ export function WritingScreen() {
   const diary = useDiary();
   const existing = editingId ? diary.getEntry(editingId) : undefined;
 
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(!editingId);
   const [entry, setEntry] = useState<DiaryEntry | null>(existing ?? null);
 
   const [templateId, setTemplateId] = useState<TemplateId>(
@@ -107,6 +109,18 @@ export function WritingScreen() {
 
   const font = writingFontById(fontId);
   const template = templateById(templateId);
+
+  // ── Journaling soundscape lifecycle (spec §12) ────────────────
+  // Entering writing mode swaps signature music for the soundscape;
+  // leaving restores it. Changes mid-entry crossfade smoothly.
+  useEffect(() => {
+    audio.enterWriting(soundscapeId);
+    return () => audio.exitWriting();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (loaded) audio.setSoundscape(soundscapeId);
+  }, [soundscapeId, loaded]);
 
   // ── Load existing entry (edit mode) ──────────────────────────────
   useEffect(() => {
@@ -462,6 +476,7 @@ export function WritingScreen() {
 
   const finish = async (navigateAway = true) => {
     await flushSave();
+    audio.playSfx('success');
     const final = entryRef.current;
     const html = sanitizeEditorHtml(editorInstanceRef.current?.getHTML() ?? '');
     const text = htmlToPlainText(html);
@@ -786,7 +801,7 @@ export function WritingScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Journal soundscape" decor={<SheetDecor variant="sound" />}>
+      <BottomSheet open={sheet === 'sound'} onClose={() => { audio.previewSoundscape(null); setSheet(null); }} title="Journal soundscape" decor={<SheetDecor variant="sound" />}>
         <div className="space-y-2 pb-2">
           {recommended.length > 0 && (
             <DecoLabel className="px-1">Suggested for {template.name}</DecoLabel>
@@ -798,11 +813,7 @@ export function WritingScreen() {
               onClick={() => { setSoundscapeId(s.id); setSheet(null); scheduleSave(); }}
               title={s.name}
               subtitle={s.id === 'silence' ? 'Write in quiet' : recommended.includes(s.id) ? 'Recommended' : undefined}
-              preview={
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--pp-petal-soft)]">
-                  <Music className="h-4 w-4 text-[var(--pp-petal-deep)]" />
-                </span>
-              }
+              preview={<SoundPreviewButton soundscapeId={s.id} />}
             />
           ))}
         </div>

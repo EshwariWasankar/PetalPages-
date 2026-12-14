@@ -61,7 +61,10 @@ Orphan GC (`gcOrphanAttachments`) removes blobs no longer referenced.
 ### `settings` (keyPath: `key`)
 
 - `key='app'` → `AppSettings`: onboarding flag, writing defaults
-  (template/font/soundscape/size/paper), all feature toggles.
+  (template/font/soundscape/size/paper), audio preferences
+  (`signatureMusic`, `signatureTrackId`, `signatureVolume`,
+  `soundscapesEnabled`, `interfaceSounds`, `sfxVolume`, `messageSounds`),
+  all feature toggles.
 - `key='presets'` → `TemplatePreset[]`: custom writing-environment presets
   (name + full config snapshot). Entries copy the values, so preset
   edits/deletes never mutate saved entries.

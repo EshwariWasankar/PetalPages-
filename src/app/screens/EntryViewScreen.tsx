@@ -12,6 +12,7 @@ import { writingFontById } from '../../domain/constants/fonts';
 import { sanitizeEditorHtml } from '../../database/sanitize';
 import { useDiary } from '../state/DiaryContext';
 import { hydrateAttachments, hydrateStickers } from '../../database/hydrate';
+import { audio } from '../../services/audio/AudioManager';
 
 /**
  * Read-only saved-entry view. Uses the entry's own template palette, font,
@@ -92,7 +93,7 @@ export function EntryViewScreen() {
             onBack={() => navigate(-1)}
             action={
               <button
-                onClick={() => void diary.toggleFavorite(entry.id)}
+                onClick={() => { audio.playSfx(entry.isFavorite ? 'star' : 'click'); void diary.toggleFavorite(entry.id); }}
                 aria-label={entry.isFavorite ? 'Remove favorite' : 'Favorite'}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pp-line)] bg-[var(--pp-surface)]/90 text-[var(--pp-ink-soft)] shadow-[var(--pp-shadow-sm)]"
               >

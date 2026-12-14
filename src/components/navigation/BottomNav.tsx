@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router';
 import { Archive, Calendar, Home, Plus, User } from 'pixelarticons/react';
+import { audio } from '../../services/audio/AudioManager';
 
 /**
  * Primary bottom navigation — one reusable component (spec §20).
@@ -62,7 +63,7 @@ export function BottomNav({ className = '' }: { className?: string }) {
             return (
               <button
                 key={item.path}
-                onClick={() => navigate(item.path)}
+                onClick={() => { audio.playSfx('tab'); navigate(item.path); }}
                 aria-label="New entry"
                 className="relative -top-7 flex h-14 w-14 items-center justify-center rounded-full border-4 border-[var(--pp-cream)] bg-[var(--pp-petal)] text-[var(--pp-ink)] shadow-[var(--pp-shadow-petal)] transition-transform duration-[var(--pp-dur)] hover:scale-105 active:scale-95"
               >
@@ -73,7 +74,7 @@ export function BottomNav({ className = '' }: { className?: string }) {
           return (
             <button
               key={item.path}
-              onClick={() => navigate(item.path)}
+              onClick={() => { audio.playSfx('tab'); navigate(item.path); }}
               className={`flex flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 transition-colors duration-[var(--pp-dur)] ${
                 active ? 'text-[var(--pp-petal-deep)]' : 'text-[var(--pp-ink-faint)] hover:text-[var(--pp-ink-soft)]'
               }`}

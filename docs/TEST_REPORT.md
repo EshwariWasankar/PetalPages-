@@ -16,6 +16,7 @@ Dev server: `npm run dev` on http://localhost:5199.
 | Persistence e2e | `node tests/e2e/persistence-check.mjs` | **15/15 PASS** |
 | Image pipeline e2e | `node tests/e2e/image-pipeline-check.mjs` | **13/13 PASS** |
 | Phase 3 e2e | `node tests/e2e/phase3-check.mjs` | **15/15 PASS** |
+| Phase 4 audio e2e | `node tests/e2e/audio-check.mjs` | **14/14 PASS** |
 | Layout regression | `node tests/e2e/layout-check.mjs` | **all PASS** (5 viewports, keyboard dock, secondary routes, side-peek) |
 
 ## Phase 2 corrections — verified user flows
@@ -44,6 +45,21 @@ Also covered: multiple attachment methods in one DB, no duplicate drafts
 - Palette unit tests: hex validation, normalization, pastel enforcement,
   contrast ≥4.5, mode mapping, template identity preservation, invalid
   accent rejection, dev palettes validity. ✅
+
+## Phase 4 — verified
+
+- Signature music starts only after first user gesture; exactly one music
+  bed at any time (verified via `window.__ppAudio.state.musicKey`). ✅
+- Track switch (default → Petal 02) crossfades live; toggle off → silence;
+  toggle on → resumes; volume slider present. ✅
+- Soundscape preview buttons (7, one per track) pause signature during
+  preview; selecting Sakura → `/new` → writing plays `soundscape:sakura`;
+  mid-entry switch to Rainy Window crossfades; Done → signature resumes. ✅
+- Settings persist across reload (track, volumes, toggles). ✅
+- SFX wiring: tab/popup/toggle/click/success/star mapped; `message` gated
+  off by default; `notify` reserved. No typing/autosave sounds. ✅
+- Audio assets: 10 music beds loudness-normalized (≈-21 LUFS) + 128 kbps
+  encode (46 MB → 23 MB); durations probed; SFX untouched. ✅
 
 ## Manual/visual verification
 

@@ -105,12 +105,28 @@ Legend: ⬜ NOT STARTED · 🔵 IN PROGRESS · 🟢 IMPLEMENTED · ✅ TESTED ·
 
 **Known Phase-2 limitations:**
 - IndexedDB is the dev adapter; Capacitor SQLite adapter lands in Phase 8 behind the same repository interface (early compatibility check: all persistence goes through `entryRepository`/`settingsStore` functions only — no screen touches IDB directly)
-- Rich text uses contentEditable + `execCommand` (bold/italic/underline/lists/undo/redo) sanitized on save; a proper editor (e.g. Tiptap) can replace it without schema changes
+- Rich text migrated to Tiptap (Phase-2 corrections); attachments/stickers persist as sanitized `data-*` markers
 - Autosave is debounce-based (~2.5s) + lifecycle flushes; there is no background sync (offline-first by design)
 - Trash retention is computed (30-day window display) but no automatic purge scheduler yet
 - Mood label is the local keyword hint only — real analysis is Phase 5/6
 
-## Phase 4 — Audio system and preferences — ⬜ NOT STARTED
+## Phase 4 — Audio system and preferences — ✅ TESTED (awaiting owner review)
+
+- [x] **Asset pipeline**: all 18 audio files copied from `petal_pages_refereces_sources` → `src/assets/audio/{signature,soundscapes,effects}/` with canonical names; music beds loudness-normalized (two-pass `loudnorm` → ≈-21 LUFS, TP -1.5) and re-encoded to 128 kbps MP3 — 46 MB → 23 MB total; durations probed and recorded in `soundscapes.ts`; SFX kept as original WAV/MP3 (already small). ffmpeg 9.1 installed to `D:\petal_pages🌸\_devtools\ffmpeg\` per D-drive policy
+- [x] **Centralized `AudioManager`** (`src/services/audio/AudioManager.ts` + `audioAssets.ts`): single music bed at a time — signature while browsing, journaling soundscape while writing, preview channel for selector previews; 900 ms crossfades both directions; `unlock()` on first pointer/key gesture (autoplay-policy safe); pauses on `visibilitychange` hidden, resumes on visible; per-SFX debounce (70 ms) against rapid-tap machine-gunning; `message` SFX gated behind its own opt-in (off by default); dev-only `window.__ppAudio` diagnostic hook
+- [x] **Signature music**: 3 bundled tracks, selector sheet in Settings, toggle + volume slider, persisted (`signatureTrackId`, `signatureVolume`); verified live switch crossfades to the new track
+- [x] **Soundscapes**: all 7 bundled + Silence; per-entry selection before writing (`/new`) and mid-entry from the dock; template recommendations preserved; leaving writing restores signature — verified `signature→soundscape:sakura→soundscape:rainy-window→signature` with zero layering
+- [x] **Previews**: play/stop button on every soundscape row in `/new`, writing dock, and Settings sheets — pauses signature during preview, never layers
+- [x] **Interface SFX mapping** (spec §13): `tab` on bottom-nav switches, `popup` on every BottomSheet open, `toggle` when a switch turns on, `click` on PetalButton/PetalChip/SheetOption, `success` on Done, `star` on favorite, `message`/`notify` reserved (message gated, notify awaits a real notification source). No typing/autosave/per-keystroke sounds; master `interfaceSounds` toggle + `sfxVolume` slider in Settings
+- [x] **Settings completion**: signature track picker, signature volume, SFX volume, message-chime toggle, default soundscape — all persisted; onboarding gained signature-music + interface-sounds choices
+- [x] Bugs found & fixed during verification: `configure()` never re-synced on track change (first branch swallowed it); fade interpolation could go negative on rAF/`performance.now()` clock skew → `IndexSizeError` on `el.volume`; invalid `<button>`-in-`<button>` nesting in preview control → `span[role=button]`; SettingsRow with trailing toggle is non-clickable → dedicated "Signature track" row added
+- [x] Verification: `tests/e2e/audio-check.mjs` **14/14** (gesture-unlock start, single-bed invariant, track switch, off-stays-off, volume slider, 7 preview buttons, preview pauses signature, writing swap, mid-entry switch, restore-on-exit, reload persistence, SFX toggle persistence, zero page errors); regression: vitest 14/14, persistence 15/15, image-pipeline 13/13, phase3 15/15, layout all PASS, tsc/eslint/build clean
+
+**Known Phase-4 limitations:**
+- MP3 loop points have a small inherent gap (no gapless encoding); acceptable for ambient beds, noted honestly
+- Audio-focus APIs (`navigator.audioSession`) are not universally supported — pause/resume relies on `visibilitychange`; on Android Phase 8 should also hook Capacitor app-state events
+- `notify` SFX has no trigger yet (no notification system exists); `message` awaits the Phase-6 companion
+- Actual audible quality/loudness on device speakers not human-verified — levels normalized to ≈-21 LUFS and volumes default conservative (0.7 signature / 0.6 SFX)
 
 ## Phase 5 — Backend + real LLM integration — ⬜ NOT STARTED
 **Blocker noted:** requires owner-provided/approved LLM API credentials.
@@ -131,9 +147,9 @@ Legend: ⬜ NOT STARTED · 🔵 IN PROGRESS · 🟢 IMPLEMENTED · ✅ TESTED ·
 ## Key acceptance criteria (see PRODUCT_SPEC.md Part K)
 
 - Core diary CRUD + autosave + drafts + calendar + search + tags + trash: ✅ (Phase 2 + corrections)
-- Personalization (4 templates, modes, 6 fonts, presets): ✅ (Phase 3 — paper styles, accent colors, sticker system; audio prefs persist but playback is Phase 4)
+- Personalization (4 templates, modes, 6 fonts, paper styles, presets, stickers): ✅ (Phase 3)
 - Emotional intelligence (real LLM, companion controller, palettes): ⬜
-- Audio (3 signature, 7 soundscapes, SFX, AudioManager): ⬜
+- Audio (3 signature, 7 soundscapes, 8 SFX, centralized AudioManager, fades, previews, persisted prefs): ✅ (Phase 4)
 - Privacy (local-only, optional auth/sync, app lock, export/backup): ⬜
 - Android APK + independent backend: ⬜
 - [x] **Phase 1 final visual enhancement (owner directive) implemented:**

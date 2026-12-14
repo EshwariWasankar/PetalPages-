@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { BookOpen, Brush, Lock, Sparkles } from 'pixelarticons/react';
+import { BookOpen, Brush, Lock, Music, Sparkles } from 'pixelarticons/react';
 import { Mascot } from '../../components/mascot/Mascot';
 import { PetalButton } from '../../components/ui/PetalButton';
 import { Toggle } from '../../components/ui/primitives';
@@ -16,9 +16,16 @@ export function OnboardingScreen() {
   const diary = useDiary();
   const [slide, setSlide] = useState(0);
   const [aiOptIn, setAiOptIn] = useState(false);
+  const [musicOn, setMusicOn] = useState(true);
+  const [sfxOn, setSfxOn] = useState(false);
 
   const finish = () => {
-    void diary.updateSettings({ onboardingComplete: true, companionEnabled: aiOptIn });
+    void diary.updateSettings({
+      onboardingComplete: true,
+      companionEnabled: aiOptIn,
+      signatureMusic: musicOn,
+      interfaceSounds: sfxOn,
+    });
     navigate('/home', { replace: true });
   };
 
@@ -99,6 +106,27 @@ export function OnboardingScreen() {
                 Companion features arrive in a later update. This choice is
                 remembered locally and can be changed anytime in My Space.
               </p>
+
+              <div className="mt-4 w-full space-y-2.5 text-left">
+                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-4 py-3 shadow-[var(--pp-shadow-sm)]">
+                  <span className="flex items-center gap-2.5 text-[13px] font-bold text-[var(--pp-ink)]">
+                    <Music width={16} height={16} color="var(--pp-petal-deep)" />
+                    Signature music
+                  </span>
+                  <Toggle checked={musicOn} onChange={setMusicOn} label="Signature music" />
+                </label>
+                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-4 py-3 shadow-[var(--pp-shadow-sm)]">
+                  <span className="flex items-center gap-2.5 text-[13px] font-bold text-[var(--pp-ink)]">
+                    <Sparkles width={16} height={16} color="var(--pp-petal-deep)" />
+                    Interface sounds
+                  </span>
+                  <Toggle checked={sfxOn} onChange={setSfxOn} label="Interface sounds" />
+                </label>
+                <p className="px-1 text-[11px] leading-relaxed text-[var(--pp-ink-faint)]">
+                  Music plays softly while you browse; writing soundscapes are
+                  chosen per entry. Everything works silently too.
+                </p>
+              </div>
             </>
           )}
         </div>

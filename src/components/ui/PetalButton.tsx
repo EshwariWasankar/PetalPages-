@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { audio } from '../../services/audio/AudioManager';
 
 type Variant = 'primary' | 'soft' | 'ghost' | 'paper';
 type Size = 'sm' | 'md' | 'lg';
@@ -33,11 +34,13 @@ export function PetalButton({
   icon,
   className = '',
   children,
+  onClick,
   ...rest
 }: PetalButtonProps) {
   return (
     <button
       className={`inline-flex items-center justify-center font-bold tracking-wide transition-all duration-[var(--pp-dur)] ease-[var(--pp-ease)] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      onClick={(e) => { audio.playSfx('click'); onClick?.(e); }}
       {...rest}
     >
       {icon}
@@ -61,7 +64,7 @@ export function PetalChip({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => { audio.playSfx('click'); onClick?.(); }}
       className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-all duration-[var(--pp-dur)] ${
         active
           ? 'border-transparent bg-[var(--pp-petal)] text-[var(--pp-ink)] shadow-[var(--pp-shadow-sm)]'

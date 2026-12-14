@@ -13,8 +13,12 @@ export interface AppSettings {
   defaultSoundscapeId: string;
   defaultFontSize: number;
   signatureMusic: boolean;
+  signatureTrackId: string;
+  signatureVolume: number;
   soundscapesEnabled: boolean;
   interfaceSounds: boolean;
+  sfxVolume: number;
+  messageSounds: boolean;
   ambientMotion: boolean;
   reduceMotion: boolean;
   largeText: boolean;
@@ -34,8 +38,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultSoundscapeId: 'silence',
   defaultFontSize: 17,
   signatureMusic: true,
+  signatureTrackId: 'signature-default',
+  signatureVolume: 0.7,
   soundscapesEnabled: true,
   interfaceSounds: false,
+  sfxVolume: 0.6,
+  messageSounds: false,
   ambientMotion: true,
   reduceMotion: false,
   largeText: false,

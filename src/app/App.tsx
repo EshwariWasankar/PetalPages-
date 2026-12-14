@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router';
-import { DiaryProvider } from './state/DiaryContext';
+import { DiaryProvider, useDiary } from './state/DiaryContext';
+import { audio } from '../services/audio/AudioManager';
 import { SplashScreen } from './screens/SplashScreen';
 import { OnboardingScreen } from './screens/OnboardingScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
@@ -14,10 +16,28 @@ import { ReflectionsScreen } from './screens/ReflectionsScreen';
 import { TrashScreen } from './screens/TrashScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
 
+/** Keeps the centralized AudioManager in sync with persisted preferences. */
+function AudioBridge() {
+  const { settings } = useDiary();
+  useEffect(() => {
+    audio.configure({
+      signatureMusic: settings.signatureMusic,
+      signatureTrackId: settings.signatureTrackId,
+      signatureVolume: settings.signatureVolume,
+      soundscapesEnabled: settings.soundscapesEnabled,
+      interfaceSounds: settings.interfaceSounds,
+      sfxVolume: settings.sfxVolume,
+      messageSounds: settings.messageSounds,
+    });
+  }, [settings]);
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <DiaryProvider>
+      <AudioBridge />
       <div className="pp-app">
         <Routes>
           <Route path="/" element={<SplashScreen />} />

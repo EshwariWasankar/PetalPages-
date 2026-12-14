@@ -14,6 +14,9 @@ import { SOUNDSCAPES } from '../../domain/constants/soundscapes';
 import { TEMPLATE_LIST } from '../../domain/constants/templates';
 import { useDiary } from '../state/DiaryContext';
 import type { AppSettings } from '../../database/settingsStore';
+import { audio } from '../../services/audio/AudioManager';
+import { SIGNATURE_TRACKS, signatureTrackById } from '../../services/audio/audioAssets';
+import { SoundPreviewButton } from '../../components/ui/SoundPreview';
 
 /**
  * Settings — every preference persists to local storage (IndexedDB in
@@ -24,7 +27,7 @@ export function SettingsScreen() {
   const navigate = useNavigate();
   const diary = useDiary();
   const s = diary.settings;
-  const [sheet, setSheet] = useState<'sync' | 'export' | 'presets' | 'privacy' | 'font' | 'sound' | 'template' | null>(null);
+  const [sheet, setSheet] = useState<'sync' | 'export' | 'presets' | 'privacy' | 'font' | 'sound' | 'template' | 'signature' | null>(null);
 
   const set = (patch: Partial<AppSettings>) => { void diary.updateSettings(patch); };
 
@@ -61,10 +64,25 @@ export function SettingsScreen() {
             <SettingsRow
               icon={<Music width={18} height={18} />}
               title="Signature music"
-              subtitle="PetalPages theme on Home"
+              subtitle={`${signatureTrackById(s.signatureTrackId).name} · Home & browsing`}
               onClick={() => {}}
               trailing={<Toggle checked={s.signatureMusic} onChange={(v) => set({ signatureMusic: v })} label="Signature music" />}
             />
+            {s.signatureMusic && (
+              <>
+                <SettingsRow
+                  icon={<Music width={18} height={18} />}
+                  title="Signature track"
+                  subtitle="Choose the theme that plays while browsing"
+                  onClick={() => setSheet('signature')}
+                />
+                <VolumeRow
+                  label="Signature volume"
+                  value={s.signatureVolume}
+                  onChange={(v) => set({ signatureVolume: v })}
+                />
+              </>
+            )}
             <SettingsRow
               icon={<Cloud width={18} height={18} />}
               title="Soundscapes"
@@ -78,6 +96,20 @@ export function SettingsScreen() {
               subtitle="Soft taps and page turns"
               onClick={() => {}}
               trailing={<Toggle checked={s.interfaceSounds} onChange={(v) => set({ interfaceSounds: v })} label="Interface sounds" />}
+            />
+            {s.interfaceSounds && (
+              <VolumeRow
+                label="Effects volume"
+                value={s.sfxVolume}
+                onChange={(v) => set({ sfxVolume: v })}
+              />
+            )}
+            <SettingsRow
+              icon={<Sparkles width={18} height={18} />}
+              title="Message chime"
+              subtitle="Soft sound for companion messages"
+              onClick={() => {}}
+              trailing={<Toggle checked={s.messageSounds} onChange={(v) => set({ messageSounds: v })} label="Message chime" />}
             />
             <SettingsRow
               icon={<KeyboardMusic width={18} height={18} />}
@@ -280,19 +312,44 @@ export function SettingsScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Default soundscape" decor={<SheetDecor variant="sound" />}>
+      <BottomSheet open={sheet === 'signature'} onClose={() => setSheet(null)} title="Signature music" decor={<SheetDecor variant="sound" />}>
+        <p className="px-1 pb-3 text-[12.5px] leading-relaxed text-[var(--pp-ink-faint)]">
+          Plays gently while you browse — it pauses automatically while you write.
+        </p>
+        <div className="space-y-2 pb-2">
+          {SIGNATURE_TRACKS.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => { set({ signatureTrackId: t.id }); setSheet(null); }}
+              className={`flex w-full items-center justify-between rounded-[var(--pp-radius-md)] border px-4 py-3 text-left transition-all ${
+                s.signatureTrackId === t.id ? 'border-[var(--pp-petal-deep)] bg-[var(--pp-petal-soft)]' : 'border-[var(--pp-line)] bg-[var(--pp-surface)]'
+              }`}
+            >
+              <span className="text-[14px] font-bold text-[var(--pp-ink)]">{t.name}</span>
+              {s.signatureTrackId === t.id && <span className="text-[12px] font-bold text-[var(--pp-petal-deep)]">✓</span>}
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={sheet === 'sound'} onClose={() => { audio.previewSoundscape(null); setSheet(null); }} title="Default soundscape" decor={<SheetDecor variant="sound" />}>
         <div className="space-y-2 pb-2">
           {SOUNDSCAPES.map((sc) => (
-            <button
+            <div
               key={sc.id}
-              onClick={() => { set({ defaultSoundscapeId: sc.id }); setSheet(null); }}
-              className={`flex w-full items-center justify-between rounded-[var(--pp-radius-md)] border px-4 py-3 text-left transition-all ${
+              className={`flex w-full items-center gap-2 rounded-[var(--pp-radius-md)] border px-2 py-2 transition-all ${
                 s.defaultSoundscapeId === sc.id ? 'border-[var(--pp-petal-deep)] bg-[var(--pp-petal-soft)]' : 'border-[var(--pp-line)] bg-[var(--pp-surface)]'
               }`}
             >
-              <span className="text-[14px] font-bold text-[var(--pp-ink)]">{sc.name}</span>
-              {s.defaultSoundscapeId === sc.id && <span className="text-[12px] font-bold text-[var(--pp-petal-deep)]">✓</span>}
-            </button>
+              <button
+                className="flex min-w-0 flex-1 items-center justify-between px-2 py-1 text-left"
+                onClick={() => { set({ defaultSoundscapeId: sc.id }); setSheet(null); }}
+              >
+                <span className="text-[14px] font-bold text-[var(--pp-ink)]">{sc.name}</span>
+                {s.defaultSoundscapeId === sc.id && <span className="text-[12px] font-bold text-[var(--pp-petal-deep)]">✓</span>}
+              </button>
+              <SoundPreviewButton soundscapeId={sc.id} />
+            </div>
           ))}
         </div>
       </BottomSheet>
@@ -304,6 +361,25 @@ export function SettingsScreen() {
           <p><strong className="text-[var(--pp-ink)]">No ads, no tracking.</strong> PetalPages has no accounts required and no data brokerage — ever.</p>
         </div>
       </BottomSheet>
+    </div>
+  );
+}
+
+/** Soft range slider row used for audio volumes. */
+function VolumeRow({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-2.5">
+      <span className="w-32 shrink-0 text-[12.5px] font-semibold text-[var(--pp-ink-soft)]">{label}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={Math.round(value * 100)}
+        onChange={(e) => onChange(Number(e.target.value) / 100)}
+        aria-label={label}
+        className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-[var(--pp-line)] accent-[var(--pp-petal-deep)]"
+      />
+      <span className="w-8 text-right text-[11px] font-bold text-[var(--pp-ink-faint)]">{Math.round(value * 100)}</span>
     </div>
   );
 }

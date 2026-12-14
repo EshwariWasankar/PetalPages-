@@ -15,6 +15,8 @@ import { SOUNDSCAPES } from '../../domain/constants/soundscapes';
 import { MY_COLOR_SWATCHES, TEMPLATE_LIST, type TemplateId } from '../../domain/constants/templates';
 import type { WritingInitState } from './WritingScreen';
 import { useDiary } from '../state/DiaryContext';
+import { audio } from '../../services/audio/AudioManager';
+import { SoundPreviewButton } from '../../components/ui/SoundPreview';
 
 type SheetKind = 'template' | 'font' | 'sound' | 'color' | null;
 
@@ -212,7 +214,7 @@ export function EntrySetupScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Journal soundscape" decor={<SheetDecor variant="sound" />}>
+      <BottomSheet open={sheet === 'sound'} onClose={() => { audio.previewSoundscape(null); setSheet(null); }} title="Journal soundscape" decor={<SheetDecor variant="sound" />}>
         <div className="space-y-2 pb-2">
           {SOUNDSCAPES.map((s) => (
             <SheetOption
@@ -221,6 +223,7 @@ export function EntrySetupScreen() {
               onClick={() => { setSoundscapeId(s.id); setSheet(null); }}
               title={s.name}
               subtitle={s.id === 'silence' ? 'Write in quiet' : template.recommendedSoundscapes.includes(s.id) ? 'Recommended for this page' : undefined}
+              preview={<SoundPreviewButton soundscapeId={s.id} />}
             />
           ))}
         </div>

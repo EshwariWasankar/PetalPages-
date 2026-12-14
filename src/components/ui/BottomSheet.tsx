@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
+import { audio } from '../../services/audio/AudioManager';
 
 /**
  * Bottom sheet used for all writing-environment selectors
@@ -41,6 +42,7 @@ export function BottomSheet({
   useEffect(() => {
     if (open) {
       setMounted(true);
+      audio.playSfx('popup');
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -128,7 +130,7 @@ export function SheetOption({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => { audio.playSfx('click'); onClick(); }}
       disabled={disabled}
       className={`flex w-full items-center gap-3 rounded-[var(--pp-radius-md)] border px-3.5 py-3 text-left transition-all duration-[var(--pp-dur)] ${
         selected

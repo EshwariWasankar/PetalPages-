@@ -80,9 +80,20 @@ functions are async CRUD over plain objects — a SQLite adapter drops in
 behind the same signatures for Capacitor (Phase 8). On-device native
 verification is pending; the boundary is enforced by convention + grep.
 
+## Audio
+
+`src/services/audio/` — single `AudioManager` owns all playback (spec
+§11–13). One music bed at a time: signature track while browsing,
+journaling soundscape while `/write*` is mounted, preview channel for
+selector previews. 900 ms fades, gesture-gated start, visibilitychange
+pause/resume, per-SFX debounce. `AudioBridge` in `App.tsx` pushes
+`AppSettings` → manager. SFX are one-shot `Audio` objects; music beds are
+looped `Audio` elements swapped on state change. No component owns a
+player.
+
 ## Offline behavior
 
-Everything local: entries, attachments (blobs), settings, presets. Audio
-files will be bundled assets (Phase 4). No network calls in production
-paths; the only external requests are font/asset bundles at build time
-(Fontsource is self-hosted).
+Everything local: entries, attachments (blobs), settings, presets, and
+all audio (bundled `src/assets/audio/`, normalized + 128 kbps). No network
+calls in production paths; the only external requests are font/asset
+bundles at build time (Fontsource is self-hosted).

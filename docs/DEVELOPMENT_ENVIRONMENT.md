@@ -39,6 +39,7 @@ Disk space on D:: ~106 GB free at Phase 0 start (after npm cache: ~105.7 GB).
 | Playwright browsers | `D:\petal_pages🌸\_devtools\playwright-browsers` (env set; populated in later phases) |
 | Android user home / AVD / SDK | `D:\petal_pages🌸\_devtools\android-user-home`, `android-avd`, `android-sdk` (Phase 8) |
 | Gradle home | `D:\petal_pages🌸\_devtools\gradle` (Phase 8) |
+| ffmpeg/ffprobe 9.1 | `D:\petal_pages🌸\_devtools\ffmpeg\` (essentials build; used for audio loudness normalization in Phase 4) |
 
 ## Environment initialization
 

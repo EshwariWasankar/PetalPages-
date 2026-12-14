@@ -1,22 +1,27 @@
-/** Journaling soundscapes (PRODUCT_SPEC §12). Audio wiring lands in Phase 4;
- *  this catalog drives selectors and template recommendations now. */
+import { SOUNDSCAPE_FILES } from '../../services/audio/audioAssets';
+
+/** Journaling soundscapes (PRODUCT_SPEC §12). Bundled locally for offline
+ *  use; the AudioManager swaps them in for the signature track while the
+ *  writing screen is open. */
 
 export interface Soundscape {
   id: string;
   name: string;
-  /** Canonical bundled filename — populated in Phase 4 */
+  /** Bundled audio URL — null for Silence */
   file: string | null;
+  /** Approximate duration in seconds (probed from source assets) */
+  durationSec: number;
 }
 
 export const SOUNDSCAPES: Soundscape[] = [
-  { id: 'sakura', name: 'Sakura', file: null },
-  { id: 'cafe-jazz', name: 'Café Jazz', file: null },
-  { id: 'cloud-lullaby', name: 'Cloud Lullaby', file: null },
-  { id: 'fireplace', name: 'Cozy Fireplace', file: null },
-  { id: 'midnight-ocean', name: 'Midnight Ocean', file: null },
-  { id: 'soft-piano', name: 'Soft Piano', file: null },
-  { id: 'rainy-window', name: 'Rainy Window', file: null },
-  { id: 'silence', name: 'Silence', file: null },
+  { id: 'sakura', name: 'Sakura', file: SOUNDSCAPE_FILES.sakura, durationSec: 103 },
+  { id: 'cafe-jazz', name: 'Café Jazz', file: SOUNDSCAPE_FILES['cafe-jazz'], durationSec: 164 },
+  { id: 'cloud-lullaby', name: 'Cloud Lullaby', file: SOUNDSCAPE_FILES['cloud-lullaby'], durationSec: 143 },
+  { id: 'fireplace', name: 'Cozy Fireplace', file: SOUNDSCAPE_FILES.fireplace, durationSec: 128 },
+  { id: 'midnight-ocean', name: 'Midnight Ocean', file: SOUNDSCAPE_FILES['midnight-ocean'], durationSec: 164 },
+  { id: 'soft-piano', name: 'Soft Piano', file: SOUNDSCAPE_FILES['soft-piano'], durationSec: 113 },
+  { id: 'rainy-window', name: 'Rainy Window', file: SOUNDSCAPE_FILES['rainy-window'], durationSec: 131 },
+  { id: 'silence', name: 'Silence', file: null, durationSec: 0 },
 ];
 
 export const soundscapeById = (id: string | null | undefined): Soundscape =>

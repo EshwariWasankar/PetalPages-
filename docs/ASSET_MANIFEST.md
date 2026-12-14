@@ -33,7 +33,11 @@ All verified: `RGBA`, genuine alpha channel (range 0–255). Regular expressions
 
 ## 2. Signature background audio (3 MP3s — runtime)
 
-| Original file | Canonical name | Duration | Size | Bitrate |
+**Phase 4:** bundled into `src/assets/audio/signature/` after two-pass
+loudness normalization (≈-21 LUFS) + 128 kbps re-encode. Bundled sizes:
+signature-default 2.9 MB, signature-02 2.6 MB, signature-03 2.9 MB.
+
+| Original file | Canonical name | Duration | Original size | Bitrate |
 |---|---|---|---|---|
 | signature_audio(default).mp3 | signature-default.mp3 | 186.3 s | 6.0 MB | ~256 kbps |
 | signature_audio2.mp3 | signature-02.mp3 | 163.5 s | 5.2 MB | ~256 kbps |
@@ -41,7 +45,10 @@ All verified: `RGBA`, genuine alpha channel (range 0–255). Regular expressions
 
 ## 3. Journaling soundscapes (7 MP3s — runtime)
 
-| Original file (as found) | Canonical name | Display name | Duration | Size |
+**Phase 4:** bundled into `src/assets/audio/soundscapes/` after the same
+normalization — total 14.4 MB (was 29 MB). "Silence" remains file-less.
+
+| Original file (as found) | Canonical name | Display name | Duration | Original size |
 |---|---|---|---|---|
 | sakura_sounscape.mp3 | sakura.mp3 | Sakura | 103.1 s | 3.3 MB |
 | cafe_jazz.mp3 | cafe-jazz.mp3 | Café Jazz | 164.3 s | 5.3 MB |
@@ -54,6 +61,11 @@ All verified: `RGBA`, genuine alpha channel (range 0–255). Regular expressions
 Plus a "Silence" option (no file). Filename typos confirmed and resolved — do not guess; these are the actual names.
 
 ## 4. Interface sound effects (8 files — runtime)
+
+**Phase 4:** copied verbatim into `src/assets/audio/effects/` under short
+canonical names (`click.mp3`, `tab.wav`, `popup.wav`, `toggle.wav`,
+`success.wav`, `star.wav`, `message.wav`, `notify.wav`) — already small,
+no re-encode needed.
 
 | File | Format | Duration | Size | Intended use |
 |---|---|---|---|---|
