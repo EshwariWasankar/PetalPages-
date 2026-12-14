@@ -6,8 +6,8 @@ import { BottomSheet } from '../../components/ui/BottomSheet';
 import { SheetDecor } from '../../components/templates/PaperDecor';
 
 import { ScreenHeader } from '../../components/ui/primitives';
-import { TemplateBackdrop, NotebookPaper, resolvePalette } from '../../components/templates/TemplateBackdrop';
-import { templateById } from '../../domain/constants/templates';
+import { TemplateBackdrop, NotebookPaper } from '../../components/templates/TemplateBackdrop';
+import { resolveEntryPalette } from '../../domain/palette/palettes';
 import { writingFontById } from '../../domain/constants/fonts';
 import { sanitizeEditorHtml } from '../../database/sanitize';
 import { useDiary } from '../state/DiaryContext';
@@ -68,8 +68,14 @@ export function EntryViewScreen() {
     );
   }
 
-  const template = templateById(entry.templateId);
-  const palette = resolvePalette(template, entry.customColor && entry.templateId === 'my-color' ? { bg: entry.customColor } : undefined);
+  const resolved = resolveEntryPalette({
+    templateId: entry.templateId,
+    customColor: entry.customColor,
+    adaptiveTemplateEnabled: entry.adaptiveTemplateEnabled,
+    accentColor: entry.accentColor,
+  });
+  const template = resolved.template;
+  const palette = resolved.palette;
   const font = writingFontById(entry.writingFont as Parameters<typeof writingFontById>[0]);
   const safeHtml = sanitizeEditorHtml(entry.contentHtml);
   const dateLabel = new Date(`${entry.createdLocalDate}T12:00:00`).toLocaleDateString('en-US', {
@@ -78,7 +84,7 @@ export function EntryViewScreen() {
 
   return (
     <div className="pp-screen">
-      <TemplateBackdrop templateId={entry.templateId} decor>
+      <TemplateBackdrop templateId={entry.templateId} palette={resolved.override} decor>
         <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-4">
           <ScreenHeader
             eyebrow={dateLabel}
@@ -96,7 +102,7 @@ export function EntryViewScreen() {
           />
 
           {/* entry paper */}
-          <NotebookPaper templateId={entry.templateId} lined texture surfaceClassName="flex-1 overflow-y-auto" className="flex min-h-0 flex-1 flex-col">
+          <NotebookPaper templateId={entry.templateId} palette={resolved.override} paperStyle={entry.paperStyle ?? 'ruled'} texture={entry.paperTexture ?? true} surfaceClassName="flex-1 overflow-y-auto" className="flex min-h-0 flex-1 flex-col">
             <div className="px-5 py-5" style={{ fontFamily: font.cssFamily, color: palette.ink }}>
               <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: palette.accent }}>
                 {template.name}{entry.status === 'draft' ? ' · draft' : ''}

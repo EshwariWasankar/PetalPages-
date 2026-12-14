@@ -1,4 +1,5 @@
 import type { TemplateId } from '../constants/templates';
+import type { PaperStyle } from '../palette/palettes';
 
 /** Diary domain models — spec §21. */
 
@@ -29,6 +30,15 @@ export interface DiaryEntry {
   writingFont: string;
   writingFontSize: number;
   soundscapeId: string | null;
+  /** Paper line style (Phase 3 personalization) */
+  paperStyle: PaperStyle;
+  /** Paper grain texture overlay */
+  paperTexture: boolean;
+  /** Optional validated accent override for the template palette */
+  accentColor: string | null;
+  /** Custom preset this entry was created from (snapshot fields are kept;
+   *  later preset edits never mutate saved entries) */
+  presetId: string | null;
   contentRevision: number;
   /** Optional mood label captured at save time (keyword hint until Phase 5) */
   moodLabel: string | null;
@@ -55,5 +65,9 @@ export interface NewEntryInput {
   writingFont?: string;
   writingFontSize?: number;
   soundscapeId?: string | null;
+  paperStyle?: PaperStyle;
+  paperTexture?: boolean;
+  accentColor?: string | null;
+  presetId?: string | null;
   status?: EntryStatus;
 }

@@ -51,7 +51,36 @@ Legend: ⬜ NOT STARTED · 🔵 IN PROGRESS · 🟢 IMPLEMENTED · ✅ TESTED ·
   - [x] Legacy prototype screens deleted: `RecentEntriesScreen`, `DateSearchScreen`, `TemplateSelectionScreen`, entire dead `src/app/components/` Figma kit + `src/imports/` (unreferenced); legacy routes redirect to canonical screens
 - [x] **Owner approved Phase 1** ("Everything is fine and looks cute now") — sheet cutoff + select-to-close fixes shipped in `6b6e541`; Phase 2 authorized
 
-## Phase 2 — Local database and core diary — 🟢 IMPLEMENTED (awaiting owner review)
+## Phase 2 — Local database and core diary — ✅ TESTED (owner-reviewed; corrections shipped)
+
+**Owner corrections (PART A/B) — all implemented & verified:**
+- [x] Editor migrated to **Tiptap** (StarterKit + Underline/TextAlign/Placeholder) — replaces contentEditable+execCommand; custom atom nodes `AttachmentImage` + `Sticker` with React node views
+- [x] **Bug A fixed:** file-picker images visibly insert at captured cursor position via shared `insertImageFile` pipeline (entry ensured through serialized save chain — no duplicate drafts)
+- [x] **Bug B fixed:** clipboard screenshots + desktop drag-drop persist via same attachment repository (`data-attachment` markers only; blob URLs never stored)
+- [x] Verified by `tests/e2e/image-pipeline-check.mjs` **13/13** — real UI flows: picker insert → IDB blob → reload/reopen visible; paste insert → reload visible; mixed content preserved; stickers persist; zero console errors
+- [x] Periodic autosave: 15s interval during continuous writing + 2.5s debounce + lifecycle flushes; failed saves keep dirty state → auto-retry + tap-to-retry
+- [x] 30-day trash auto-expiration (`expireTrash` on startup + 30-min interval, attachment cleanup + orphan GC)
+- [x] Additive IDB migrations (missing stores AND indexes on upgrade); repository remains storage-agnostic (SQLite swap still Phase 8 — native verification pending, documented blocker)
+- [x] Tag CRUD + Archive tag-filter chips
+- [x] `BottomSheet` fixed at shared level: visualViewport-capped height, desktop centered dialog, safe-area padding — all sheets benefit
+- [x] Calendar redesigned: approved pastel palette, gold accents, washi tape, border pixel decor, template-tinted entry cells with per-entry dots, "Little memories" section
+- [x] Sticker system foundation: ~30 original pixel sprites across 5 categories, picker sheet, persistent `data-sticker` markers, hydration in read view
+
+**Known Phase-2 limitations:**
+- IndexedDB is the dev adapter; Capacitor SQLite adapter lands in Phase 8 behind the same repository interface (screens never touch IDB directly — verified by grep; native on-device verification still pending Phase 8 tooling)
+- Crash-recovery limitation: a hard kill between keystroke and flush can lose <15s of typing (debounce+interval bound the window)
+- Mood label is the local keyword hint only — real analysis is Phase 5/6
+
+## Phase 3 — Template and personalization engine — ✅ TESTED (awaiting owner review)
+
+- [x] **Palette engine** `src/domain/palette/palettes.ts`: `WritingMode` (adaptive / my-color / static / adaptive-template), hex validation + normalization, WCAG contrast check, pastel-surface enforcement with auto-correction, HSL-based `paletteFromBaseColor` harmony for My Color, `resolveEntryPalette` (template identity preserved — only palette properties adapt), `DEV_TEST_PALETTES` clearly marked dev-only (no fake emotion AI)
+- [x] **Paper personalization**: `paperStyle` (ruled/grid/dotted/blank) + `paperTexture` toggle + validated `accentColor` override — new CSS line styles, PaperSurface/NotebookPaper `paperStyle` prop, "Paper & lines" sheet with live previews
+- [x] **Custom presets** `src/database/presetsStore.ts`: full CRUD (create/update/rename/delete) persisted in settings store; apply loads entire environment config; entries snapshot `presetId` + all fields so preset edits/deletes never mutate saved entries; preset previews reuse `TemplatePreview`
+- [x] **Entry model v2**: `paperStyle`, `paperTexture`, `accentColor`, `presetId` added; `normalizeEntry` backfills Phase-2 records (no data migration needed — schemaless IDB records)
+- [x] **Global vs entry prefs**: `AppSettings.defaultPaperStyle/defaultPaperTexture` added; every entry stores its own snapshot — changing global defaults never alters saved entries; read-only view restores exact saved look
+- [x] **4 modes via existing UI**: Adaptive Diary (adaptive), My Color (fixed custom palette — immune to future adaptation), themed templates with "Adaptive colors" toggle → static vs adaptive-template
+- [x] **Sticker system complete**: 5 categories (botanical/café/celestial/vintage/journal), ~30 original sprites, picker sheet, insert-at-cursor, persistent markers, read-view hydration, delete via editor selection
+- [x] Verification: `tests/e2e/phase3-check.mjs` **15/15** (paper style render+restore+entry-view, accent picker, template-switch content preservation, preset save/rename/apply/delete + snapshot safety, my-color save, zero errors); `palettes.test.ts` **12/12** unit tests; screenshots `tests/e2e/shots/`
 
 - [x] Domain model `src/domain/models/DiaryEntry.ts` — full spec-§21 field set (UUID id, title, sanitized contentHtml, derived plainText, createdAt/updatedAt UTC, immutable createdLocalDate + creationTimezone, status draft/saved, deletedAt, isFavorite, tags, templateId, customColor, adaptiveTemplateEnabled, writingFont(+Size), soundscapeId, contentRevision, moodLabel)
 - [x] Persistence adapter `src/database/idb.ts` — minimal promise-based IndexedDB wrapper (browser dev adapter; repository interface is storage-agnostic for the Capacitor SQLite swap in Phase 8)
@@ -81,8 +110,6 @@ Legend: ⬜ NOT STARTED · 🔵 IN PROGRESS · 🟢 IMPLEMENTED · ✅ TESTED ·
 - Trash retention is computed (30-day window display) but no automatic purge scheduler yet
 - Mood label is the local keyword hint only — real analysis is Phase 5/6
 
-## Phase 3 — Template and personalization engine — ⬜ NOT STARTED
-
 ## Phase 4 — Audio system and preferences — ⬜ NOT STARTED
 
 ## Phase 5 — Backend + real LLM integration — ⬜ NOT STARTED
@@ -103,8 +130,8 @@ Legend: ⬜ NOT STARTED · 🔵 IN PROGRESS · 🟢 IMPLEMENTED · ✅ TESTED ·
 
 ## Key acceptance criteria (see PRODUCT_SPEC.md Part K)
 
-- Core diary CRUD + autosave + drafts + calendar + search + tags + trash: ⬜
-- Personalization (4 templates, modes, 6 fonts, presets): ⬜
+- Core diary CRUD + autosave + drafts + calendar + search + tags + trash: ✅ (Phase 2 + corrections)
+- Personalization (4 templates, modes, 6 fonts, presets): ✅ (Phase 3 — paper styles, accent colors, sticker system; audio prefs persist but playback is Phase 4)
 - Emotional intelligence (real LLM, companion controller, palettes): ⬜
 - Audio (3 signature, 7 soundscapes, SFX, AudioManager): ⬜
 - Privacy (local-only, optional auth/sync, app lock, export/backup): ⬜

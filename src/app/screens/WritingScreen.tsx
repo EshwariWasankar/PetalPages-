@@ -9,9 +9,10 @@ import Placeholder from '@tiptap/extension-placeholder';
 import {
   ArrowLeft, Bold, Check, ImagePlus, Italic, List, ListOrdered, Underline as UnderlineIcon,
   Redo2, Undo2, Type, Music, Palette, AlignLeft, AlignCenter, AlignRight, Sticker as StickerIcon,
+  NotebookPen, Trash2, Pencil,
 } from 'lucide-react';
 import { Mascot } from '../../components/mascot/Mascot';
-import { TemplateBackdrop, NotebookPaper, resolvePalette, type PaletteOverride } from '../../components/templates/TemplateBackdrop';
+import { TemplateBackdrop, NotebookPaper } from '../../components/templates/TemplateBackdrop';
 import { TemplatePreview } from '../../components/templates/TemplatePreview';
 import { BottomSheet, SheetOption } from '../../components/ui/BottomSheet';
 import { SheetDecor } from '../../components/templates/PaperDecor';
@@ -24,6 +25,8 @@ import type { MascotExpression } from '../../domain/constants/emotions';
 import type { DiaryEntry } from '../../domain/models/DiaryEntry';
 import { useDiary } from '../state/DiaryContext';
 import { sanitizeEditorHtml, htmlToPlainText } from '../../database/sanitize';
+import { listPresets, savePreset, deletePreset, type TemplatePreset } from '../../database/presetsStore';
+import { resolveEntryPalette, normalizeHex, type PaperStyle } from '../../domain/palette/palettes';
 import { AttachmentImage, Sticker, insertImageFile, insertSticker, imageFilesFrom } from '../editor/extensions';
 import { STICKERS, STICKER_CATEGORIES, stickerSvg, type StickerCategory } from '../editor/stickerArt';
 
@@ -34,10 +37,21 @@ export interface WritingInitState {
   soundscapeId?: string;
   customColor?: string | null;
   adaptiveEnabled?: boolean;
+  paperStyle?: PaperStyle;
+  paperTexture?: boolean;
+  accentColor?: string | null;
+  presetId?: string | null;
 }
 
-type SheetKind = 'template' | 'font' | 'sound' | 'color' | 'sticker' | null;
+type SheetKind = 'template' | 'font' | 'sound' | 'color' | 'sticker' | 'paper' | 'presets' | null;
 type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
+
+const PAPER_STYLES: Array<{ id: PaperStyle; label: string; hint: string }> = [
+  { id: 'ruled', label: 'Ruled', hint: 'Classic lines' },
+  { id: 'grid', label: 'Grid', hint: 'Squares for lists' },
+  { id: 'dotted', label: 'Dotted', hint: 'Soft dots' },
+  { id: 'blank', label: 'Blank', hint: 'No lines' },
+];
 
 export function WritingScreen() {
   const navigate = useNavigate();
@@ -62,6 +76,17 @@ export function WritingScreen() {
   const [soundscapeId, setSoundscapeId] = useState<string>(init.soundscapeId ?? diary.settings.defaultSoundscapeId ?? 'silence');
   const [customColor, setCustomColor] = useState<string | null>(init.customColor ?? null);
   const [adaptiveEnabled, setAdaptiveEnabled] = useState(init.adaptiveEnabled ?? diary.settings.adaptivePaletteEnabled ?? true);
+  const [paperStyle, setPaperStyle] = useState<PaperStyle>(
+    init.paperStyle ?? diary.settings.defaultPaperStyle ?? 'ruled',
+  );
+  const [paperTexture, setPaperTexture] = useState(
+    init.paperTexture ?? diary.settings.defaultPaperTexture ?? true,
+  );
+  const [accentColor, setAccentColor] = useState<string | null>(init.accentColor ?? null);
+  const [presetId, setPresetId] = useState<string | null>(init.presetId ?? null);
+  const [presets, setPresets] = useState<TemplatePreset[]>([]);
+  const [presetName, setPresetName] = useState('');
+  const [presetEditId, setPresetEditId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [mascotExpr, setMascotExpr] = useState<MascotExpression>('neutral-listening');
@@ -97,18 +122,29 @@ export function WritingScreen() {
     setSoundscapeId(e.soundscapeId ?? 'silence');
     setCustomColor(e.customColor);
     setAdaptiveEnabled(e.adaptiveTemplateEnabled);
+    setPaperStyle(e.paperStyle ?? 'ruled');
+    setPaperTexture(e.paperTexture ?? true);
+    setAccentColor(e.accentColor);
+    setPresetId(e.presetId);
     setHasTyped(!!e.plainText);
     pendingHtml.current = e.contentHtml || '';
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingId, diary.ready]);
 
-  // ── Palette ──────────────────────────────────────────────────────
-  const paletteOverride = useMemo<PaletteOverride | undefined>(() => {
-    if (templateId === 'my-color' && customColor) return { bg: customColor };
-    return undefined;
-  }, [templateId, customColor]);
-  const palette = resolvePalette(template, paletteOverride);
+  // ── Palette (Phase-3 engine: mode-aware, validated) ─────────────
+  const resolved = useMemo(
+    () => resolveEntryPalette({ templateId, customColor, adaptiveTemplateEnabled: adaptiveEnabled, accentColor }),
+    [templateId, customColor, adaptiveEnabled, accentColor],
+  );
+  const paletteOverride = resolved.override;
+  const palette = resolved.palette;
+  const writingMode = resolved.mode;
+
+  // load custom presets
+  useEffect(() => {
+    void listPresets().then(setPresets).catch(() => {});
+  }, [sheet]);
 
   // Gentle local mood flavor for the mascot — computed in onUpdate below
   // (placeholder until Phase 5; NOT emotional analysis).
@@ -134,6 +170,7 @@ export function WritingScreen() {
       status: 'draft', deletedAt: null, isFavorite: false, tags: [],
       templateId: 'adaptive-diary', customColor: null, adaptiveTemplateEnabled: true,
       writingFont: 'quicksand', writingFontSize: 17, soundscapeId: null,
+      paperStyle: 'ruled', paperTexture: true, accentColor: null, presetId: null,
       contentRevision: 0, moodLabel: null,
     };
 
@@ -148,9 +185,13 @@ export function WritingScreen() {
       writingFont: fontId,
       writingFontSize: fontSize,
       soundscapeId,
+      paperStyle,
+      paperTexture,
+      accentColor: accentColor ? normalizeHex(accentColor) : null,
+      presetId,
       moodLabel: mascotExpr === 'neutral-listening' ? null : mascotExpr,
     };
-  }, [title, templateId, customColor, adaptiveEnabled, fontId, fontSize, soundscapeId, mascotExpr]);
+  }, [title, templateId, customColor, adaptiveEnabled, fontId, fontSize, soundscapeId, paperStyle, paperTexture, accentColor, presetId, mascotExpr]);
 
   const doPersist = useCallback(async (opts?: { markSaved?: boolean }) => {
     if (!dirtyRef.current && !opts?.markSaved) return;
@@ -172,6 +213,10 @@ export function WritingScreen() {
           writingFont: draft.writingFont,
           writingFontSize: draft.writingFontSize,
           soundscapeId: draft.soundscapeId,
+          paperStyle: draft.paperStyle,
+          paperTexture: draft.paperTexture,
+          accentColor: draft.accentColor,
+          presetId: draft.presetId,
           status: opts?.markSaved ? 'saved' : 'draft',
         });
         // carry over fields createEntry doesn't accept
@@ -235,18 +280,17 @@ export function WritingScreen() {
     await persist();
     if (entryRef.current?.id) return entryRef.current.id;
     const html = sanitizeEditorHtml(editorInstanceRef.current?.getHTML() ?? '');
-    const text = htmlToPlainText(html);
     const created = await diary.createEntry({
       title: title.trim(), contentHtml: html,
       templateId, customColor: templateId === 'my-color' ? customColor : null,
       adaptiveTemplateEnabled: adaptiveEnabled, writingFont: fontId,
-      writingFontSize: fontSize, soundscapeId, status: 'draft',
+      writingFontSize: fontSize, soundscapeId,
+      paperStyle, paperTexture, accentColor, presetId, status: 'draft',
     });
-    void text; // plainText derived by repository
     entryRef.current = created;
     setEntry(created);
     return created.id;
-  }, [persist, diary, title, templateId, customColor, adaptiveEnabled, fontId, fontSize, soundscapeId]);
+  }, [persist, diary, title, templateId, customColor, adaptiveEnabled, fontId, fontSize, soundscapeId, paperStyle, paperTexture, accentColor, presetId]);
 
   const insertCtx = useMemo(() => ({
     ensureEntryId,
@@ -359,6 +403,59 @@ export function WritingScreen() {
     const ed = editorInstanceRef.current;
     if (!ed) return;
     if (insertSticker(ed, id)) setSheet(null);
+  };
+
+  /* ── Custom presets (Phase 3) ──────────────────────────────── */
+
+  const presetConfig = () => ({
+    name: presetName.trim() || 'My preset',
+    templateId,
+    customColor: templateId === 'my-color' ? customColor : null,
+    adaptiveTemplateEnabled: adaptiveEnabled,
+    accentColor,
+    writingFont: fontId,
+    writingFontSize: fontSize,
+    soundscapeId,
+    paperStyle,
+    paperTexture,
+  });
+
+  const refreshPresets = async () => setPresets(await listPresets().catch(() => []));
+
+  const applyPreset = (p: TemplatePreset) => {
+    setTemplateId(p.templateId);
+    setCustomColor(p.customColor);
+    setAdaptiveEnabled(p.adaptiveTemplateEnabled);
+    setAccentColor(p.accentColor);
+    setPaperStyle(p.paperStyle);
+    setPaperTexture(p.paperTexture);
+    setFontId(p.writingFont as WritingFontId);
+    setFontSize(p.writingFontSize);
+    setSoundscapeId(p.soundscapeId ?? 'silence');
+    setPresetId(p.id);
+    setPresetName('');
+    setPresetEditId(null);
+    setSheet(null);
+    scheduleSave();
+  };
+
+  const saveCurrentPreset = async (existingId?: string) => {
+    const name = presetName.trim();
+    if (!name) return;
+    const p = await savePreset({ ...presetConfig(), name }, existingId).catch(() => null);
+    if (!p) return;
+    setPresetId(p.id);
+    setPresetName('');
+    setPresetEditId(null);
+    await refreshPresets();
+    scheduleSave();
+  };
+
+  const removePreset = async (id: string) => {
+    await deletePreset(id).catch(() => {});
+    if (presetId === id) setPresetId(null); // entry keeps its snapshot
+    await refreshPresets();
+    scheduleSave();
   };
 
   /* ── Done / back ─────────────────────────────────────────────── */
@@ -476,7 +573,7 @@ export function WritingScreen() {
 
         {/* ── Editor ──────────────────────────────────────── */}
         <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-4 pb-2">
-          <NotebookPaper templateId={templateId} palette={paletteOverride} lined texture surfaceClassName="flex min-h-0 flex-1 flex-col" className="flex min-h-0 flex-1 flex-col">
+          <NotebookPaper templateId={templateId} palette={paletteOverride} paperStyle={paperStyle} texture={paperTexture} surfaceClassName="flex min-h-0 flex-1 flex-col" className="flex min-h-0 flex-1 flex-col">
             {/* title */}
             <input
               value={title}
@@ -591,6 +688,18 @@ export function WritingScreen() {
               active={sheet === 'sticker'}
               onClick={() => setSheet(sheet === 'sticker' ? null : 'sticker')}
             />
+            <DockButton
+              icon={<NotebookPen className="h-4 w-4" />}
+              label="Paper"
+              active={sheet === 'paper'}
+              onClick={() => setSheet(sheet === 'paper' ? null : 'paper')}
+            />
+            <DockButton
+              icon={<Palette className="h-4 w-4" />}
+              label="Presets"
+              active={sheet === 'presets'}
+              onClick={() => setSheet(sheet === 'presets' ? null : 'presets')}
+            />
             {templateId === 'my-color' && (
               <DockButton
                 icon={<span className="block h-4 w-4 rounded-full border border-white/60" style={{ background: customColor ?? palette.bg }} />}
@@ -605,6 +714,12 @@ export function WritingScreen() {
 
       {/* ── Sheets ───────────────────────────────────────── */}
       <BottomSheet open={sheet === 'template'} onClose={() => setSheet(null)} title="Writing environment" decor={<SheetDecor variant="template" />}>
+        <p className="mb-2 px-1 text-[11.5px] font-semibold text-[var(--pp-ink-faint)]">
+          Mode: {writingMode === 'adaptive' ? 'Adaptive Diary'
+            : writingMode === 'my-color' ? 'My Color'
+            : writingMode === 'adaptive-template' ? 'Adaptive template'
+            : 'Static template'}
+        </p>
         <div className="grid grid-cols-2 gap-2.5 pb-2">
           {TEMPLATE_LIST.map((t) => {
             const active = templateId === t.id;
@@ -757,6 +872,170 @@ export function WritingScreen() {
         <p className="pb-2 text-[12px] text-[var(--pp-ink-faint)]">
           Tap a sticker to place it in your entry — tap it again in the text to remove it.
         </p>
+      </BottomSheet>
+
+      {/* ── Paper personalization ── */}
+      <BottomSheet open={sheet === 'paper'} onClose={() => setSheet(null)} title="Paper & lines" decor={<SheetDecor variant="stationery" />}>
+        <DecoLabel className="mb-2 block px-1">Writing lines</DecoLabel>
+        <div className="mb-4 grid grid-cols-2 gap-2.5">
+          {PAPER_STYLES.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => { setPaperStyle(s.id); scheduleSave(); }}
+              className={`rounded-[var(--pp-radius-md)] border-2 px-3 py-3 text-left transition-all ${
+                paperStyle === s.id ? 'border-[var(--pp-petal-deep)] bg-[var(--pp-petal-soft)]' : 'border-[var(--pp-line)] bg-[var(--pp-surface)]'
+              }`}
+            >
+              <span
+                className="mb-2 block h-9 rounded-md border border-[var(--pp-line)]/60"
+                style={{
+                  backgroundColor: palette.paper,
+                  backgroundImage:
+                    s.id === 'ruled' ? 'repeating-linear-gradient(to bottom, transparent 0, transparent 7px, rgba(120,110,120,.25) 7px, rgba(120,110,120,.25) 8px)'
+                    : s.id === 'grid' ? 'repeating-linear-gradient(to bottom, transparent 0, transparent 7px, rgba(120,110,120,.22) 7px, rgba(120,110,120,.22) 8px), repeating-linear-gradient(to right, transparent 0, transparent 11px, rgba(120,110,120,.22) 11px, rgba(120,110,120,.22) 12px)'
+                    : s.id === 'dotted' ? 'radial-gradient(rgba(120,110,120,.4) 1px, transparent 1px)'
+                    : 'none',
+                  backgroundSize: s.id === 'dotted' ? '10px 10px' : undefined,
+                }}
+              />
+              <span className="block text-[13px] font-bold text-[var(--pp-ink)]">{s.label}</span>
+              <span className="block text-[11px] text-[var(--pp-ink-faint)]">{s.hint}</span>
+            </button>
+          ))}
+        </div>
+
+        <label className="mb-4 flex cursor-pointer items-center justify-between rounded-[var(--pp-radius-md)] bg-[var(--pp-surface)] px-3.5 py-3">
+          <span>
+            <span className="block text-[13px] font-bold text-[var(--pp-ink)]">Paper texture</span>
+            <span className="block text-[11.5px] text-[var(--pp-ink-faint)]">Soft grain like real stationery</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={paperTexture}
+            onChange={(e) => { setPaperTexture(e.target.checked); scheduleSave(); }}
+            className="h-5 w-5 accent-[var(--pp-petal-deep)]"
+          />
+        </label>
+
+        {template.allowsAdaptivePalette && (
+          <div className="rounded-[var(--pp-radius-md)] bg-[var(--pp-surface)] px-3.5 py-3">
+            <p className="text-[13px] font-bold text-[var(--pp-ink)]">Accent color</p>
+            <p className="mb-2 text-[11.5px] text-[var(--pp-ink-faint)]">
+              A gentle accent for rules and decorations — the template's artwork always stays.
+            </p>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={accentColor ?? palette.accent}
+                onChange={(e) => { setAccentColor(normalizeHex(e.target.value)); scheduleSave(); }}
+                className="h-9 w-12 cursor-pointer rounded-lg border border-[var(--pp-line)] bg-transparent p-1"
+                aria-label="Accent color"
+              />
+              {accentColor && (
+                <button
+                  onClick={() => { setAccentColor(null); scheduleSave(); }}
+                  className="text-[12px] font-bold text-[var(--pp-ink-faint)] underline"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        <PetalButton size="md" className="mt-4 w-full" onClick={() => { setSheet(null); scheduleSave(); }}>
+          Done
+        </PetalButton>
+      </BottomSheet>
+
+      {/* ── Custom presets ── */}
+      <BottomSheet open={sheet === 'presets'} onClose={() => setSheet(null)} title="My presets" decor={<SheetDecor variant="presets" />}>
+        <p className="mb-3 px-1 text-[12px] leading-relaxed text-[var(--pp-ink-faint)]">
+          Save this page's whole look — environment, colors, font, paper — and reuse it anytime.
+          Entries keep their own copy, so editing a preset never changes old pages.
+        </p>
+
+        {/* save current as preset */}
+        <div className="mb-4 flex gap-2">
+          <input
+            value={presetName}
+            onChange={(e) => setPresetName(e.target.value)}
+            placeholder="Preset name…"
+            className="min-w-0 flex-1 rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--pp-ink)] placeholder:font-medium placeholder:text-[var(--pp-ink-faint)] focus:outline-none"
+          />
+          <PetalButton
+            size="md"
+            disabled={!presetName.trim()}
+            onClick={() => void saveCurrentPreset(presetEditId ?? undefined)}
+          >
+            {presetEditId ? 'Update' : 'Save'}
+          </PetalButton>
+        </div>
+        {presetEditId && (
+          <button
+            onClick={() => { setPresetEditId(null); setPresetName(''); }}
+            className="mb-3 px-1 text-[12px] font-bold text-[var(--pp-ink-faint)] underline"
+          >
+            Cancel editing
+          </button>
+        )}
+
+        <div className="space-y-2 pb-2">
+          {presets.length === 0 && (
+            <p className="rounded-[var(--pp-radius-md)] border border-dashed border-[var(--pp-line-strong)] bg-[var(--pp-surface)]/70 px-4 py-6 text-center text-[12.5px] text-[var(--pp-ink-faint)]">
+              No presets yet — arrange the page how you like it, name it above, and save.
+            </p>
+          )}
+          {presets.map((p) => {
+            const pt = templateById(p.templateId);
+            const active = presetId === p.id;
+            const editing = presetEditId === p.id;
+            return (
+              <div
+                key={p.id}
+                className={`flex items-center gap-3 rounded-[var(--pp-radius-md)] border px-3 py-2.5 transition-all ${
+                  active ? 'border-[var(--pp-petal-deep)] bg-[var(--pp-petal-soft)]' : 'border-[var(--pp-line)] bg-[var(--pp-surface)]'
+                }`}
+              >
+                <button
+                  onClick={() => applyPreset(p)}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  title="Apply this preset"
+                >
+                  <TemplatePreview
+                    templateId={p.templateId}
+                    palette={p.templateId === 'my-color' && p.customColor ? resolveEntryPalette({ templateId: p.templateId, customColor: p.customColor }).override : p.accentColor ? { accent: p.accentColor } : undefined}
+                    className="h-10 w-14 shrink-0"
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13.5px] font-bold text-[var(--pp-ink)]">
+                      {p.name}{active ? ' · current' : ''}
+                    </span>
+                    <span className="block truncate text-[11.5px] text-[var(--pp-ink-faint)]">
+                      {pt.name} · {p.paperStyle} paper{p.paperTexture ? ' +texture' : ''}
+                    </span>
+                  </span>
+                </button>
+                <button
+                  onClick={() => { setPresetEditId(editing ? null : p.id); setPresetName(editing ? '' : p.name); }}
+                  aria-label={`Rename preset ${p.name}`}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--pp-ink-faint)] hover:bg-[var(--pp-petal-soft)]"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  onClick={() => void removePreset(p.id)}
+                  aria-label={`Delete preset ${p.name}`}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--pp-ink-faint)] hover:bg-[#fdeef1] hover:text-[#b0493e]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <PetalButton size="md" className="mt-3 w-full" onClick={() => setSheet(null)}>
+          Done
+        </PetalButton>
       </BottomSheet>
 
       {attachError && (

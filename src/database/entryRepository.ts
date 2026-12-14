@@ -4,6 +4,20 @@ import { sanitizeEditorHtml, htmlToPlainText } from './sanitize';
 import type { DiaryEntry, Attachment, NewEntryInput } from '../domain/models/DiaryEntry';
 import { templateById } from '../domain/constants/templates';
 import { writingFontById } from '../domain/constants/fonts';
+import { normalizeHex, type PaperStyle } from '../domain/palette/palettes';
+
+const PAPER_STYLES: PaperStyle[] = ['ruled', 'grid', 'dotted', 'blank'];
+
+/** Fill Phase-3 personalization defaults for records written before they existed. */
+function normalizeEntry(e: DiaryEntry): DiaryEntry {
+  return {
+    ...e,
+    paperStyle: PAPER_STYLES.includes(e.paperStyle) ? e.paperStyle : 'ruled',
+    paperTexture: e.paperTexture ?? true,
+    accentColor: e.accentColor ? normalizeHex(e.accentColor) : null,
+    presetId: e.presetId ?? null,
+  };
+}
 
 /**
  * Entry repository — the single data-access layer for diary entries.
@@ -56,6 +70,10 @@ export async function createEntry(input: NewEntryInput = {}): Promise<DiaryEntry
     writingFont: font.id,
     writingFontSize: input.writingFontSize ?? 17,
     soundscapeId: input.soundscapeId ?? null,
+    paperStyle: input.paperStyle ?? 'ruled',
+    paperTexture: input.paperTexture ?? true,
+    accentColor: input.accentColor ? normalizeHex(input.accentColor) : null,
+    presetId: input.presetId ?? null,
     contentRevision: 0,
     moodLabel: null,
   };
@@ -84,18 +102,19 @@ export async function saveEntry(entry: DiaryEntry): Promise<DiaryEntry> {
     contentRevision: (prev?.contentRevision ?? entry.contentRevision) + (contentChanged ? 1 : 0),
     updatedAt: contentChanged ? nowIso() : (prev?.updatedAt ?? entry.updatedAt),
   };
-  await db.put(STORES.entries, next);
-  return next;
+  const stored = normalizeEntry(next);
+  await db.put(STORES.entries, stored);
+  return stored;
 }
 
 export async function getEntry(id: string): Promise<DiaryEntry | undefined> {
   const e = await db.get<DiaryEntry>(STORES.entries, id);
-  return e;
+  return e ? normalizeEntry(e) : undefined;
 }
 
 export async function listEntries(): Promise<DiaryEntry[]> {
   const all = await db.getAll<DiaryEntry>(STORES.entries);
-  return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return all.map(normalizeEntry).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function listVisibleEntries(): Promise<DiaryEntry[]> {

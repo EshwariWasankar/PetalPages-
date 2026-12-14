@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import beigePaperUrl from '../../assets/textures/beige-paper.png';
 import type { TemplateId, WritingTemplate } from '../../domain/constants/templates';
 import { templateById } from '../../domain/constants/templates';
+import type { PaletteOverride } from '../../domain/palette/palettes';
+
+export type { PaletteOverride } from '../../domain/palette/palettes';
 import { DecoLayer, LaceStrip, Petal, WashiTape, BlossomSprig, PixelFlower } from '../decorations/Decorations';
 import { PaperDecorInside, PaperEdgeDecor } from './PaperDecor';
 import {
@@ -9,14 +12,6 @@ import {
   PxBean, PxPot, PxCloud, PxMoon, PxStar, PxSparkle, PxEnvelope, PxSeal,
   PxPressedFlower, PxBow,
 } from './pixel';
-
-export interface PaletteOverride {
-  bg?: string;
-  paper?: string;
-  accent?: string;
-  ink?: string;
-  soft?: string;
-}
 
 interface TemplateBackdropProps {
   templateId: TemplateId;
@@ -352,6 +347,7 @@ export function PaperSurface({
   children,
   lined = false,
   texture = false,
+  paperStyle,
   decor,
   compact = false,
 }: {
@@ -360,10 +356,13 @@ export function PaperSurface({
   children?: ReactNode;
   lined?: boolean;
   texture?: boolean;
+  /** Phase-3 paper line style; overrides `lined` when provided */
+  paperStyle?: 'ruled' | 'grid' | 'dotted' | 'blank';
   /** On-paper margin/corner decoration set (see PaperDecor.tsx) */
   decor?: WritingTemplate['decor'];
   compact?: boolean;
 }) {
+  const style = paperStyle ?? (lined ? 'ruled' : 'blank');
   return (
     <div
       className={`relative overflow-hidden rounded-[var(--pp-radius-lg)] shadow-[var(--pp-shadow-md)] ${className}`}
@@ -382,7 +381,9 @@ export function PaperSurface({
           }}
         />
       )}
-      {lined && <div className="pp-lines pointer-events-none absolute inset-0 opacity-60" />}
+      {style === 'ruled' && <div className="pp-lines pointer-events-none absolute inset-0 opacity-60" />}
+      {style === 'grid' && <div className="pp-grid-lines pointer-events-none absolute inset-0 opacity-50" />}
+      {style === 'dotted' && <div className="pp-dot-lines pointer-events-none absolute inset-0 opacity-70" />}
       {decor && <PaperDecorInside decor={decor} compact={compact} />}
       <div className="relative">{children}</div>
     </div>
@@ -398,6 +399,7 @@ export function NotebookPaper({
   palette: paletteOverride,
   lined = true,
   texture = true,
+  paperStyle,
   compact = false,
   edge = true,
   className = '',
@@ -408,6 +410,7 @@ export function NotebookPaper({
   palette?: PaletteOverride;
   lined?: boolean;
   texture?: boolean;
+  paperStyle?: 'ruled' | 'grid' | 'dotted' | 'blank';
   compact?: boolean;
   edge?: boolean;
   className?: string;
@@ -422,6 +425,7 @@ export function NotebookPaper({
         palette={palette}
         lined={lined}
         texture={texture}
+        paperStyle={paperStyle}
         decor={template.decor}
         compact={compact}
         className={surfaceClassName}

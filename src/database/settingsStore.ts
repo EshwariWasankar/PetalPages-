@@ -1,5 +1,6 @@
 import { IdbDatabase } from './idb';
 import { DB_NAME, DB_VERSION, STORE_SPECS, STORES } from './schema';
+import type { PaperStyle } from '../domain/palette/palettes';
 
 /** Persistent app settings (writing defaults, toggles, onboarding flag). */
 
@@ -22,6 +23,8 @@ export interface AppSettings {
   privacyScreen: boolean;
   appLockEnabled: boolean;
   adaptivePaletteEnabled: boolean;
+  defaultPaperStyle: PaperStyle;
+  defaultPaperTexture: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -41,6 +44,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   privacyScreen: true,
   appLockEnabled: false,
   adaptivePaletteEnabled: true,
+  defaultPaperStyle: 'ruled',
+  defaultPaperTexture: true,
 };
 
 export async function loadSettings(): Promise<AppSettings> {

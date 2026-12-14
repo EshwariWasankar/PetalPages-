@@ -135,7 +135,7 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Notebook ruling helper (used inside paper surfaces) */
+/* Notebook ruling helpers (used inside paper surfaces) */
 .pp-lines {
   background-image: repeating-linear-gradient(
     to bottom,
@@ -144,6 +144,16 @@ body {
     var(--pp-line) 31px,
     var(--pp-line) 32px
   );
+}
+.pp-grid-lines {
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--pp-line) 31px, var(--pp-line) 32px),
+    repeating-linear-gradient(to right, transparent 0, transparent 31px, var(--pp-line) 31px, var(--pp-line) 32px);
+}
+.pp-dot-lines {
+  background-image: radial-gradient(var(--pp-line) 1.2px, transparent 1.2px);
+  background-size: 22px 30px;
+  background-position: 0 6px;
 }
 
 /* Soft petal-colored focus ring */
