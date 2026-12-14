@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
+import { useEditor, EditorContent } from '@tiptap/react';
+import type { Editor } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import Underline from '@tiptap/extension-underline';
+import TextAlign from '@tiptap/extension-text-align';
+import Placeholder from '@tiptap/extension-placeholder';
 import {
-  ArrowLeft, Bold, Check, ImagePlus, Italic, List, ListOrdered, Underline,
-  Redo2, Undo2, Type, Music, Palette,
+  ArrowLeft, Bold, Check, ImagePlus, Italic, List, ListOrdered, Underline as UnderlineIcon,
+  Redo2, Undo2, Type, Music, Palette, AlignLeft, AlignCenter, AlignRight, Sticker as StickerIcon,
 } from 'lucide-react';
 import { Mascot } from '../../components/mascot/Mascot';
 import { TemplateBackdrop, NotebookPaper, resolvePalette, type PaletteOverride } from '../../components/templates/TemplateBackdrop';
@@ -15,11 +21,11 @@ import { WRITING_FONTS, writingFontById, type WritingFontId } from '../../domain
 import { SOUNDSCAPES, soundscapeById } from '../../domain/constants/soundscapes';
 import { MY_COLOR_SWATCHES, TEMPLATE_LIST, templateById, type TemplateId } from '../../domain/constants/templates';
 import type { MascotExpression } from '../../domain/constants/emotions';
-import type { DiaryEntry, Attachment } from '../../domain/models/DiaryEntry';
+import type { DiaryEntry } from '../../domain/models/DiaryEntry';
 import { useDiary } from '../state/DiaryContext';
-import { saveAttachment } from '../../database/entryRepository';
-import { hydrateAttachments } from '../../database/hydrate';
 import { sanitizeEditorHtml, htmlToPlainText } from '../../database/sanitize';
+import { AttachmentImage, Sticker, insertImageFile, insertSticker, imageFilesFrom } from '../editor/extensions';
+import { STICKERS, STICKER_CATEGORIES, stickerSvg, type StickerCategory } from '../editor/stickerArt';
 
 /** State passed from the /new preparation screen. */
 export interface WritingInitState {
@@ -30,13 +36,8 @@ export interface WritingInitState {
   adaptiveEnabled?: boolean;
 }
 
-type SheetKind = 'template' | 'font' | 'sound' | 'color' | null;
+type SheetKind = 'template' | 'font' | 'sound' | 'color' | 'sticker' | null;
 type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
-
-/** Rich-text commands (contentEditable + execCommand; sanitized on save). */
-function exec(command: string, value?: string) {
-  document.execCommand(command, false, value);
-}
 
 export function WritingScreen() {
   const navigate = useNavigate();
@@ -67,14 +68,17 @@ export function WritingScreen() {
   const [hasTyped, setHasTyped] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('idle');
 
-  const editorRef = useRef<HTMLDivElement>(null);
+  const editorInstanceRef = useRef<Editor | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const entryRef = useRef<DiaryEntry | null>(null);
   const dirtyRef = useRef(false);
   const saveTimer = useRef<number | null>(null);
-  // serialize saves — concurrent persists would each see no entry id and
-  // create duplicate drafts
   const saveChain = useRef<Promise<void>>(Promise.resolve());
+  const pendingHtml = useRef<string | null>(null);
+  const loadingRef = useRef(false);
+  const selRef = useRef<{ from: number; to: number } | null>(null);
+  const [attachError, setAttachError] = useState(false);
+  const [stickerCat, setStickerCat] = useState<StickerCategory>('botanical');
 
   const font = writingFontById(fontId);
   const template = templateById(templateId);
@@ -94,13 +98,7 @@ export function WritingScreen() {
     setCustomColor(e.customColor);
     setAdaptiveEnabled(e.adaptiveTemplateEnabled);
     setHasTyped(!!e.plainText);
-    // populate editor after mount
-    requestAnimationFrame(() => {
-      if (editorRef.current) {
-        editorRef.current.innerHTML = e.contentHtml || '';
-        void hydrateAttachments(editorRef.current);
-      }
-    });
+    pendingHtml.current = e.contentHtml || '';
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingId, diary.ready]);
@@ -112,18 +110,8 @@ export function WritingScreen() {
   }, [templateId, customColor]);
   const palette = resolvePalette(template, paletteOverride);
 
-  // ── Gentle local mood flavor for the mascot (placeholder until Phase 5) ──
-  useEffect(() => {
-    if (!hasTyped) return;
-    const text = editorRef.current?.innerText.toLowerCase() ?? '';
-    const pick: MascotExpression =
-      /!{2,}|haha|lol|funny/.test(text) ? 'laughing'
-      : /miss|remember|used to|back then/.test(text) ? 'curious'
-      : /sad|cry|hurt|lonely|miss you/.test(text) ? 'concerned'
-      : /thankful|grateful|happy|love|good day/.test(text) ? 'happy'
-      : 'neutral-listening';
-    setMascotExpr(pick);
-  }, [hasTyped]);
+  // Gentle local mood flavor for the mascot — computed in onUpdate below
+  // (placeholder until Phase 5; NOT emotional analysis).
 
   const applyFont = useCallback((id: WritingFontId) => {
     setFontId(id);
@@ -134,9 +122,10 @@ export function WritingScreen() {
   /* ── Persistence ─────────────────────────────────────────────── */
 
   const buildEntry = useCallback((): DiaryEntry | null => {
-    const html = sanitizeEditorHtml(editorRef.current?.innerHTML ?? '');
+    const rawHtml = editorInstanceRef.current?.getHTML() ?? '';
+    const html = sanitizeEditorHtml(rawHtml);
     const text = htmlToPlainText(html);
-    const isEmpty = !title.trim() && !text && !html.includes('data-attachment');
+    const isEmpty = !title.trim() && !text && !html.includes('data-attachment') && !html.includes('data-sticker');
     if (isEmpty && !entryRef.current) return null; // nothing worth persisting
 
     const base: DiaryEntry = entryRef.current ?? {
@@ -229,39 +218,147 @@ export function WritingScreen() {
     };
   }, [flushSave]);
 
-  const onEditorInput = () => {
-    if (!hasTyped && (editorRef.current?.innerText.trim().length ?? 0) > 0) setHasTyped(true);
-    scheduleSave();
-  };
+  // periodic autosave during continuous writing — covers pauses shorter
+  // than the debounce window (spec: autosave must not rely on pauses)
+  useEffect(() => {
+    const iv = window.setInterval(() => {
+      if (dirtyRef.current) void persist();
+    }, 15000);
+    return () => window.clearInterval(iv);
+  }, [persist]);
+
+  /* ── Attachment pipeline ────────────────────────────────────── */
+
+  // ensure a persistent entry id exists for attachments; drains the save
+  // chain first so we never create a duplicate draft
+  const ensureEntryId = useCallback(async (): Promise<string> => {
+    await persist();
+    if (entryRef.current?.id) return entryRef.current.id;
+    const html = sanitizeEditorHtml(editorInstanceRef.current?.getHTML() ?? '');
+    const text = htmlToPlainText(html);
+    const created = await diary.createEntry({
+      title: title.trim(), contentHtml: html,
+      templateId, customColor: templateId === 'my-color' ? customColor : null,
+      adaptiveTemplateEnabled: adaptiveEnabled, writingFont: fontId,
+      writingFontSize: fontSize, soundscapeId, status: 'draft',
+    });
+    void text; // plainText derived by repository
+    entryRef.current = created;
+    setEntry(created);
+    return created.id;
+  }, [persist, diary, title, templateId, customColor, adaptiveEnabled, fontId, fontSize, soundscapeId]);
+
+  const insertCtx = useMemo(() => ({
+    ensureEntryId,
+    onInserted: () => scheduleSave(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [ensureEntryId]);
+
+  // editorProps/onUpdate are bound once at editor creation — always call the
+  // latest callbacks through this ref so saves use current state
+  const latest = useRef({ scheduleSave, insertCtx });
+  latest.current = { scheduleSave, insertCtx };
+
+  /* ── Tiptap editor ──────────────────────────────────────────── */
+
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({
+        heading: false,
+        blockquote: false,
+        code: false,
+        codeBlock: false,
+        horizontalRule: false,
+      }),
+      Underline,
+      TextAlign.configure({ types: ['paragraph'] }),
+      Placeholder.configure({ placeholder: 'How are you feeling today? Start anywhere...' }),
+      AttachmentImage,
+      Sticker,
+    ],
+    content: '',
+    editorProps: {
+      attributes: {
+        class: 'pp-editor min-h-[38dvh] flex-1 overflow-y-auto px-5 pb-40 pt-1 text-[var(--pp-text-base)] leading-[32px] outline-none',
+        'data-placeholder': 'How are you feeling today? Start anywhere...',
+      },
+      handlePaste: (_view, event) => {
+        const files = imageFilesFrom(event.clipboardData);
+        const ed = editorInstanceRef.current;
+        if (!files.length || !ed) return false;
+        event.preventDefault();
+        void (async () => {
+          for (const f of files) {
+            const ok = await insertImageFile(ed, f, latest.current.insertCtx);
+            if (!ok) { setAttachError(true); window.setTimeout(() => setAttachError(false), 3500); }
+          }
+        })();
+        return true;
+      },
+      handleDrop: (_view, event) => {
+        const files = imageFilesFrom(event.dataTransfer);
+        const ed = editorInstanceRef.current;
+        if (!files.length || !ed) return false;
+        event.preventDefault();
+        void (async () => {
+          for (const f of files) {
+            const ok = await insertImageFile(ed, f, latest.current.insertCtx);
+            if (!ok) { setAttachError(true); window.setTimeout(() => setAttachError(false), 3500); }
+          }
+        })();
+        return true;
+      },
+    },
+    onCreate: ({ editor: e }) => { editorInstanceRef.current = e; },
+    onUpdate: ({ editor: e }) => {
+      if (loadingRef.current) return;
+      const text = e.getText();
+      const html = e.getHTML();
+      if (text.trim().length > 0 || html.includes('data-attachment') || html.includes('data-sticker')) {
+        setHasTyped(true);
+      }
+      // local keyword mood hint (placeholder until Phase 5)
+      const lower = text.toLowerCase();
+      const pick: MascotExpression =
+        /!{2,}|haha|lol|funny/.test(lower) ? 'laughing'
+        : /miss|remember|used to|back then/.test(lower) ? 'curious'
+        : /sad|cry|hurt|lonely|miss you/.test(lower) ? 'concerned'
+        : /thankful|grateful|happy|love|good day/.test(lower) ? 'happy'
+        : 'neutral-listening';
+      setMascotExpr(pick);
+      latest.current.scheduleSave();
+    },
+  });
+
+  // hydrate stored content once the editor instance exists
+  useEffect(() => {
+    if (!editor || pendingHtml.current === null) return;
+    loadingRef.current = true;
+    editor.commands.setContent(pendingHtml.current);
+    pendingHtml.current = null;
+    loadingRef.current = false;
+  }, [editor, editingId, diary.ready]);
 
   const onTitleChange = (v: string) => { setTitle(v); scheduleSave(); };
 
-  /* ── Photo attachment ────────────────────────────────────────── */
+  /* ── Photo attachment (file picker) ─────────────────────────── */
 
   const onPickPhoto = async (file: File | undefined) => {
-    if (!file || !file.type.startsWith('image/')) return;
-    // drain any in-flight save so we attach to the canonical entry id
-    await persist();
-    // ensure we have an entry id to attach to
-    if (!entryRef.current?.id) {
-      const html = sanitizeEditorHtml(editorRef.current?.innerHTML ?? '');
-      const text = htmlToPlainText(html);
-      if (!title.trim() && !text) return; // nothing to attach to yet
-      const created = await diary.createEntry({
-        title: title.trim(), contentHtml: html,
-        templateId, customColor: templateId === 'my-color' ? customColor : null,
-        adaptiveTemplateEnabled: adaptiveEnabled, writingFont: fontId,
-        writingFontSize: fontSize, soundscapeId, status: 'draft',
-      });
-      entryRef.current = created; setEntry(created);
+    const ed = editorInstanceRef.current;
+    if (!file || !file.type.startsWith('image/')) {
+      if (file) { setAttachError(true); window.setTimeout(() => setAttachError(false), 3500); }
+      return;
     }
-    const att: Attachment = await saveAttachment(entryRef.current.id, file, file.name);
-    const img = document.createElement('img');
-    img.setAttribute('data-attachment', att.id);
-    img.setAttribute('alt', 'photo');
-    document.execCommand('insertHTML', false, img.outerHTML);
-    if (editorRef.current) await hydrateAttachments(editorRef.current);
-    scheduleSave();
+    if (!ed) return;
+    const ok = await insertImageFile(ed, file, insertCtx, selRef.current ?? undefined);
+    if (!ok) { setAttachError(true); window.setTimeout(() => setAttachError(false), 3500); }
+    selRef.current = null;
+  };
+
+  const onPickSticker = (id: string) => {
+    const ed = editorInstanceRef.current;
+    if (!ed) return;
+    if (insertSticker(ed, id)) setSheet(null);
   };
 
   /* ── Done / back ─────────────────────────────────────────────── */
@@ -269,9 +366,9 @@ export function WritingScreen() {
   const finish = async (navigateAway = true) => {
     await flushSave();
     const final = entryRef.current;
-    const html = sanitizeEditorHtml(editorRef.current?.innerHTML ?? '');
+    const html = sanitizeEditorHtml(editorInstanceRef.current?.getHTML() ?? '');
     const text = htmlToPlainText(html);
-    const isEmpty = !title.trim() && !text && !html.includes('data-attachment');
+    const isEmpty = !title.trim() && !text && !html.includes('data-attachment') && !html.includes('data-sticker');
     if (isEmpty && final && final.status === 'draft') {
       // empty abandoned draft must not clutter the archive — remove it
       await diary.purgeEntry(final.id);
@@ -292,14 +389,17 @@ export function WritingScreen() {
     navigate(-1);
   };
 
-  const formatButtons = [
-    { icon: <Bold className="h-4 w-4" />, cmd: 'bold', label: 'Bold' },
-    { icon: <Italic className="h-4 w-4" />, cmd: 'italic', label: 'Italic' },
-    { icon: <Underline className="h-4 w-4" />, cmd: 'underline', label: 'Underline' },
-    { icon: <List className="h-4 w-4" />, cmd: 'insertUnorderedList', label: 'Bullets' },
-    { icon: <ListOrdered className="h-4 w-4" />, cmd: 'insertOrderedList', label: 'Numbers' },
-    { icon: <Undo2 className="h-4 w-4" />, cmd: 'undo', label: 'Undo' },
-    { icon: <Redo2 className="h-4 w-4" />, cmd: 'redo', label: 'Redo' },
+  const formatButtons: { icon: React.ReactNode; run: () => void; label: string }[] = [
+    { icon: <Bold className="h-4 w-4" />, run: () => editor?.chain().focus().toggleBold().run(), label: 'Bold' },
+    { icon: <Italic className="h-4 w-4" />, run: () => editor?.chain().focus().toggleItalic().run(), label: 'Italic' },
+    { icon: <UnderlineIcon className="h-4 w-4" />, run: () => editor?.chain().focus().toggleUnderline().run(), label: 'Underline' },
+    { icon: <List className="h-4 w-4" />, run: () => editor?.chain().focus().toggleBulletList().run(), label: 'Bullets' },
+    { icon: <ListOrdered className="h-4 w-4" />, run: () => editor?.chain().focus().toggleOrderedList().run(), label: 'Numbers' },
+    { icon: <AlignLeft className="h-4 w-4" />, run: () => editor?.chain().focus().setTextAlign('left').run(), label: 'Align left' },
+    { icon: <AlignCenter className="h-4 w-4" />, run: () => editor?.chain().focus().setTextAlign('center').run(), label: 'Align center' },
+    { icon: <AlignRight className="h-4 w-4" />, run: () => editor?.chain().focus().setTextAlign('right').run(), label: 'Align right' },
+    { icon: <Undo2 className="h-4 w-4" />, run: () => editor?.chain().focus().undo().run(), label: 'Undo' },
+    { icon: <Redo2 className="h-4 w-4" />, run: () => editor?.chain().focus().redo().run(), label: 'Redo' },
   ];
 
   const soundscape = soundscapeById(soundscapeId);
@@ -387,17 +487,11 @@ export function WritingScreen() {
             />
             {/* body */}
             <div
-              ref={editorRef}
-              contentEditable
-              suppressContentEditableWarning
-              onInput={onEditorInput}
-              data-placeholder="How are you feeling today? Start anywhere..."
-              className="pp-editor min-h-[38dvh] flex-1 overflow-y-auto px-5 pb-40 pt-1 text-[var(--pp-text-base)] leading-[32px] outline-none"
-              style={{
-                fontFamily: font.cssFamily,
-                fontSize: `${fontSize}px`,
-              }}
-            />
+              className="flex min-h-0 flex-1 flex-col"
+              style={{ fontFamily: font.cssFamily, fontSize: `${fontSize}px` }}
+            >
+              <EditorContent editor={editor} className="flex min-h-0 flex-1 flex-col" />
+            </div>
           </NotebookPaper>
 
           {/* formatting toolbar */}
@@ -408,7 +502,7 @@ export function WritingScreen() {
                 type="button"
                 title={b.label}
                 aria-label={b.label}
-                onMouseDown={(e) => { e.preventDefault(); exec(b.cmd); scheduleSave(); }}
+                onMouseDown={(e) => { e.preventDefault(); b.run(); }}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--pp-ink-soft)] transition-colors hover:bg-[var(--pp-petal-soft)] hover:text-[var(--pp-ink)]"
               >
                 {b.icon}
@@ -418,7 +512,12 @@ export function WritingScreen() {
               type="button"
               title="Add photo"
               aria-label="Add photo"
-              onMouseDown={(e) => { e.preventDefault(); fileRef.current?.click(); }}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                const ed = editorInstanceRef.current;
+                selRef.current = ed ? { from: ed.state.selection.from, to: ed.state.selection.to } : null;
+                fileRef.current?.click();
+              }}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--pp-ink-soft)] transition-colors hover:bg-[var(--pp-petal-soft)] hover:text-[var(--pp-ink)]"
             >
               <ImagePlus className="h-4 w-4" />
@@ -485,6 +584,12 @@ export function WritingScreen() {
               label={soundscape.name}
               active={sheet === 'sound'}
               onClick={() => setSheet(sheet === 'sound' ? null : 'sound')}
+            />
+            <DockButton
+              icon={<StickerIcon className="h-4 w-4" />}
+              label="Stickers"
+              active={sheet === 'sticker'}
+              onClick={() => setSheet(sheet === 'sticker' ? null : 'sticker')}
             />
             {templateId === 'my-color' && (
               <DockButton
@@ -620,6 +725,45 @@ export function WritingScreen() {
           Done
         </PetalButton>
       </BottomSheet>
+
+      <BottomSheet open={sheet === 'sticker'} onClose={() => setSheet(null)} title="Stickers" decor={<SheetDecor variant="sticker" />}>
+        <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 pp-no-scrollbar">
+          {STICKER_CATEGORIES.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => setStickerCat(c.id)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
+                stickerCat === c.id
+                  ? 'bg-[var(--pp-petal-deep)] text-white'
+                  : 'bg-[var(--pp-surface)] text-[var(--pp-ink-soft)] border border-[var(--pp-line)]'
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-5 gap-1.5 pb-2 sm:grid-cols-6">
+          {STICKERS.filter((s) => s.category === stickerCat).map((s) => (
+            <button
+              key={s.id}
+              onClick={() => onPickSticker(s.id)}
+              title={s.label}
+              aria-label={`Sticker ${s.label}`}
+              className="flex aspect-square items-center justify-center rounded-xl border border-[var(--pp-line)] bg-[var(--pp-surface)] p-1.5 transition-transform hover:scale-105 active:scale-95"
+              dangerouslySetInnerHTML={{ __html: stickerSvg(s.id, 3) }}
+            />
+          ))}
+        </div>
+        <p className="pb-2 text-[12px] text-[var(--pp-ink-faint)]">
+          Tap a sticker to place it in your entry — tap it again in the text to remove it.
+        </p>
+      </BottomSheet>
+
+      {attachError && (
+        <div className="absolute inset-x-4 bottom-32 z-50 mx-auto max-w-sm rounded-2xl border border-[#e58aa0] bg-[#fff1f3]/95 px-4 py-3 text-center text-[13px] font-bold text-[#b0493e] shadow-[var(--pp-shadow-md)]">
+          Couldn't add that image — please try a different file.
+        </div>
+      )}
     </div>
   );
 }

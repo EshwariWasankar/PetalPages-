@@ -127,6 +127,22 @@ export async function restoreEntry(id: string): Promise<void> {
   await saveEntry({ ...e, deletedAt: null });
 }
 
+export const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Permanently remove entries whose trash time exceeded the retention window. */
+export async function expireTrash(now: number = Date.now()): Promise<number> {
+  const cutoff = new Date(now - TRASH_RETENTION_MS).toISOString();
+  const trash = await listTrash();
+  let removed = 0;
+  for (const e of trash) {
+    if (e.deletedAt && e.deletedAt < cutoff) {
+      await purgeEntry(e.id);
+      removed++;
+    }
+  }
+  return removed;
+}
+
 export async function purgeEntry(id: string): Promise<void> {
   const e = await getEntry(id);
   if (e) {

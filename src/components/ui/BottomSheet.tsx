@@ -61,9 +61,15 @@ export function BottomSheet({
 
   if (!mounted) return null;
 
+  // Cap the sheet to the *visual* viewport (keyboard / dynamic toolbars
+  // shrink it) with a small margin so nothing is ever clipped.
+  const maxSheetHeight = viewport.height
+    ? `${Math.max(240, Math.min(viewport.height - 24, 760))}px`
+    : 'min(85dvh, 760px)';
+
   return createPortal(
     <div
-      className="fixed inset-x-0 bottom-0 z-[90] flex items-end justify-center"
+      className="fixed inset-x-0 bottom-0 z-[90] flex items-end justify-center sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -75,10 +81,10 @@ export function BottomSheet({
         onClick={onClose}
       />
       <div
-        className={`relative w-full max-w-lg rounded-t-[var(--pp-radius-xl)] border-t border-[var(--pp-line)] bg-[var(--pp-cream)] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-[var(--pp-shadow-lg)] transition-transform duration-300 ease-[var(--pp-ease)] ${
-          open ? 'translate-y-0' : 'translate-y-full'
+        className={`relative w-full max-w-lg rounded-t-[var(--pp-radius-xl)] border-t border-[var(--pp-line)] bg-[var(--pp-cream)] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-[var(--pp-shadow-lg)] transition-transform duration-300 ease-[var(--pp-ease)] sm:rounded-[var(--pp-radius-xl)] sm:border ${
+          open ? 'translate-y-0' : 'translate-y-full sm:translate-y-4 sm:opacity-0'
         }`}
-        style={{ maxHeight: '78dvh', display: 'flex', flexDirection: 'column' }}
+        style={{ maxHeight: maxSheetHeight, display: 'flex', flexDirection: 'column' }}
       >
         {decor && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-t-[var(--pp-radius-xl)]" aria-hidden="true">

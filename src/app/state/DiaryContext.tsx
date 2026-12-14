@@ -45,10 +45,18 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // enforce the 30-day trash expiration policy on startup
+      try { if (await repo.expireTrash() > 0) await repo.gcOrphanAttachments(); } catch { /* storage unavailable */ }
       await refresh();
       if (!cancelled) setReady(true);
     })();
-    return () => { cancelled = true; };
+    // re-check periodically while the app is open
+    const iv = window.setInterval(() => {
+      void repo.expireTrash().then(async (n) => {
+        if (n > 0) { await repo.gcOrphanAttachments(); await refresh(); }
+      }).catch(() => {});
+    }, 30 * 60 * 1000);
+    return () => { cancelled = true; window.clearInterval(iv); };
   }, [refresh]);
 
   const upsert = useCallback((saved: DiaryEntry) => {

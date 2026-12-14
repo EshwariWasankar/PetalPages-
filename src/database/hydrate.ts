@@ -1,4 +1,5 @@
 import { getAttachment } from './entryRepository';
+import { stickerSvg } from '../app/editor/stickerArt';
 
 /**
  * Replace <img data-attachment="att-…"> markers with blob URLs so stored
@@ -19,4 +20,20 @@ export async function hydrateAttachments(root: HTMLElement): Promise<void> {
       img.style.display = 'block';
     }
   }
+}
+
+/**
+ * Fill saved sticker markers (<span data-sticker="st-…">) with their pixel-art
+ * SVG so stickers render in read-only entry views.
+ */
+export function hydrateStickers(root: HTMLElement): void {
+  root.querySelectorAll<HTMLElement>('span[data-sticker]').forEach((el) => {
+    if (el.dataset.stickerHydrated === '1') return;
+    const id = el.getAttribute('data-sticker');
+    const svg = id ? stickerSvg(id, 3) : '';
+    if (svg) {
+      el.innerHTML = svg;
+      el.dataset.stickerHydrated = '1';
+    }
+  });
 }

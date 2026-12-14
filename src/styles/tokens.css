@@ -217,12 +217,58 @@ body {
   50% { opacity: 1; }
 }
 
-/* Contenteditable placeholder */
-.pp-editor:empty::before {
+/* Editor placeholder (Tiptap Placeholder extension marks the empty paragraph) */
+.pp-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   color: var(--pp-ink-faint);
   font-style: italic;
+  float: left;
+  height: 0;
   pointer-events: none;
+}
+.pp-editor .ProseMirror-selectednode {
+  outline: 2px solid var(--pp-petal-deep);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.pp-editor .pp-sticker-node {
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 0;
+}
+/* saved-entry sticker markers (hydrated with SVG in read-only views) */
+.pp-sticker {
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 0;
+}
+.pp-editor .pp-attachment-node {
+  display: block;
+  margin: 6px 0;
+  position: relative;
+}
+.pp-editor .pp-attachment-node img {
+  display: block;
+  max-width: 100%;
+  border-radius: 10px;
+}
+.pp-editor .pp-attachment-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(40, 37, 43, 0.65);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
 }
 
 /* Hide scrollbars on horizontal chip rails while keeping scroll */

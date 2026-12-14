@@ -19,11 +19,21 @@ function openDb(dbName: string, version: number, stores: IdbStoreSpec[]): Promis
     const req = indexedDB.open(dbName, version);
     req.onupgradeneeded = () => {
       const db = req.result;
+      // additive migrations: create missing stores AND missing indexes on
+      // existing stores. Data migrations are added as explicit versioned
+      // steps alongside DB_VERSION bumps (see schema.ts).
       for (const s of stores) {
         if (!db.objectStoreNames.contains(s.name)) {
           const store = db.createObjectStore(s.name, { keyPath: s.keyPath });
           for (const idx of s.indexes ?? []) {
             store.createIndex(idx.name, idx.keyPath, idx.options ?? {});
+          }
+        } else {
+          const os = req.transaction!.objectStore(s.name);
+          for (const idx of s.indexes ?? []) {
+            if (!os.indexNames.contains(idx.name)) {
+              os.createIndex(idx.name, idx.keyPath, idx.options ?? {});
+            }
           }
         }
       }

@@ -12,10 +12,13 @@ const ALLOWED_TAGS = new Set([
 
 const ALLOWED_ATTRS: Record<string, Set<string>> = {
   IMG: new Set(['data-attachment', 'alt', 'class']),
-  '*': new Set(['class']),
+  SPAN: new Set(['data-sticker', 'class']),
+  '*': new Set(['class', 'style']),
 };
 
-const ALLOWED_CLASSES = /^(pp-)?(attach|text-)/;
+const ALLOWED_CLASSES = /^(pp-)?(attach|text-|sticker)/;
+const ALLOWED_STYLE = /^text-align:\s*(left|center|right|justify)\s*;?$/;
+const STICKER_ID = /^[a-z0-9-]{2,40}$/;
 
 export function sanitizeEditorHtml(html: string): string {
   if (!html || typeof html !== 'string') return '';
@@ -36,10 +39,16 @@ export function sanitizeEditorHtml(html: string): string {
           const allowed =
             ALLOWED_ATTRS[tag]?.has(attr.name) || ALLOWED_ATTRS['*'].has(attr.name);
           const classOk = attr.name === 'class' && ALLOWED_CLASSES.test(attr.value);
+          const styleOk = attr.name === 'style' && ALLOWED_STYLE.test(attr.value.trim());
           const attachOk = tag === 'IMG' && attr.name === 'data-attachment' && /^att-/.test(attr.value);
-          if (!allowed || (attr.name === 'class' && !classOk) || (attr.name === 'data-attachment' && !attachOk)) {
-            el.removeAttribute(attr.name);
-          }
+          const stickerOk = tag === 'SPAN' && attr.name === 'data-sticker' && STICKER_ID.test(attr.value);
+          const drop =
+            !allowed ||
+            (attr.name === 'class' && !classOk) ||
+            (attr.name === 'style' && !styleOk) ||
+            (attr.name === 'data-attachment' && !attachOk) ||
+            (attr.name === 'data-sticker' && !stickerOk);
+          if (drop) el.removeAttribute(attr.name);
         }
         // strip any src/href on IMG unless it's our attachment marker
         if (tag === 'IMG' && !el.hasAttribute('data-attachment')) {

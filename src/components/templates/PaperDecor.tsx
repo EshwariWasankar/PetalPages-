@@ -356,7 +356,8 @@ export function PaperEdgeDecor({ decor, accent, compact }: { decor: Decor; accen
  */
 export type SheetDecorVariant =
   | 'template' | 'font' | 'sound' | 'color' | 'stationery' | 'archive'
-  | 'calendar' | 'space' | 'settings' | 'reflections' | 'trash' | 'entry';
+  | 'calendar' | 'space' | 'settings' | 'reflections' | 'trash' | 'entry'
+  | 'sticker' | 'tags' | 'presets';
 
 function SheetVignette({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`absolute ${className}`}>{children}</div>;
@@ -455,6 +456,30 @@ const SHEET_DECORS: Record<SheetDecorVariant, () => ReactNode> = {
       <SheetVignette className="right-4 top-[112px] opacity-70"><PxHeart px={1.9} /></SheetVignette>
       <SheetVignette className="right-5 bottom-4 opacity-60"><PxStar4 px={1.7} /></SheetVignette>
       <SheetVignette className="left-5 bottom-3 opacity-60"><PxFlower px={1.6} /></SheetVignette>
+    </>
+  ),
+  sticker: () => (
+    <>
+      <SheetVignette className="left-4 top-[70px] opacity-80"><PxFlower px={2.2} /></SheetVignette>
+      <SheetVignette className="right-4 top-[110px] opacity-70"><PxBlossom5 px={1.9} /></SheetVignette>
+      <SheetVignette className="right-5 bottom-4 opacity-60"><PxStar px={1.8} /></SheetVignette>
+      <SheetVignette className="left-5 bottom-3 opacity-60"><PxSparkle px={1.6} /></SheetVignette>
+    </>
+  ),
+  tags: () => (
+    <>
+      <SheetVignette className="left-4 top-[70px] opacity-80"><PxRibbon px={2.2} /></SheetVignette>
+      <SheetVignette className="right-4 top-[112px] opacity-70"><PxHeart px={1.9} /></SheetVignette>
+      <SheetVignette className="right-5 bottom-4 opacity-60"><PxFlower px={1.7} /></SheetVignette>
+      <SheetVignette className="left-5 bottom-3 opacity-60"><PxStar4 px={1.6} /></SheetVignette>
+    </>
+  ),
+  presets: () => (
+    <>
+      <SheetVignette className="left-4 top-[70px] opacity-80"><PxNotebook px={2.2} /></SheetVignette>
+      <SheetVignette className="right-4 top-[112px] opacity-70"><PxPalette px={1.9} /></SheetVignette>
+      <SheetVignette className="right-5 bottom-4 opacity-60"><PxStar4 px={1.7} /></SheetVignette>
+      <SheetVignette className="left-5 bottom-3 opacity-60"><PxPaperclip px={1.6} style={{ transform: 'rotate(35deg)' }} /></SheetVignette>
     </>
   ),
 };

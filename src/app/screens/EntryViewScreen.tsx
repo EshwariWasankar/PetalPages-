@@ -11,7 +11,7 @@ import { templateById } from '../../domain/constants/templates';
 import { writingFontById } from '../../domain/constants/fonts';
 import { sanitizeEditorHtml } from '../../database/sanitize';
 import { useDiary } from '../state/DiaryContext';
-import { hydrateAttachments } from '../../database/hydrate';
+import { hydrateAttachments, hydrateStickers } from '../../database/hydrate';
 
 /**
  * Read-only saved-entry view. Uses the entry's own template palette, font,
@@ -33,7 +33,10 @@ export function EntryViewScreen() {
 
   // hydrate photo attachments into blob URLs
   useEffect(() => {
-    if (bodyRef.current) void hydrateAttachments(bodyRef.current);
+    if (bodyRef.current) {
+      void hydrateAttachments(bodyRef.current);
+      hydrateStickers(bodyRef.current);
+    }
   }, [entry?.id, entry?.contentRevision]);
 
   if (!diary.ready) {

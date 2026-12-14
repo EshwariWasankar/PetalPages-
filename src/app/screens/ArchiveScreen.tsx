@@ -21,6 +21,7 @@ export function ArchiveScreen() {
   const diary = useDiary();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [sortAsc, setSortAsc] = useState(false);
 
   const usedTemplates = useMemo(
@@ -28,10 +29,17 @@ export function ArchiveScreen() {
     [diary.entries],
   );
 
+  const allTags = useMemo(() => {
+    const s = new Set<string>();
+    for (const e of diary.entries) for (const t of e.tags) s.add(t.toLowerCase());
+    return [...s].sort();
+  }, [diary.entries]);
+
   const entries = useMemo(() => {
     let list = diary.entries.filter((e) => {
       if (filter === 'favorites' && !e.isFavorite) return false;
       if (filter !== 'all' && filter !== 'favorites' && e.templateId !== filter) return false;
+      if (tagFilter && !e.tags.some((t) => t.toLowerCase() === tagFilter)) return false;
       if (query) {
         const q = query.toLowerCase();
         return (
@@ -48,7 +56,7 @@ export function ArchiveScreen() {
         : b.createdAt.localeCompare(a.createdAt),
     );
     return list;
-  }, [diary.entries, query, filter, sortAsc]);
+  }, [diary.entries, query, filter, tagFilter, sortAsc]);
 
   return (
     <div className="pp-screen">
@@ -104,6 +112,20 @@ export function ArchiveScreen() {
             {sortAsc ? 'Oldest' : 'Newest'}
           </button>
         </div>
+
+        {/* tag filters */}
+        {allTags.length > 0 && (
+          <div className="pp-no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
+            {allTags.map((t) => (
+              <FilterChip
+                key={t}
+                label={`#${t}`}
+                active={tagFilter === t}
+                onClick={() => setTagFilter(tagFilter === t ? null : t)}
+              />
+            ))}
+          </div>
+        )}
 
         {/* drafts strip */}
         {diary.drafts.length > 0 && (
