@@ -1,134 +1,134 @@
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { ArrowLeft, Edit3, Calendar } from 'lucide-react';
-import { MascotCompanion } from '../components/MascotCompanion';
+import { Heart, Pencil, Trash } from 'pixelarticons/react';
+import { Mascot } from '../../components/mascot/Mascot';
+import { BottomSheet } from '../../components/ui/BottomSheet';
+import { ScreenHeader } from '../../components/ui/primitives';
+import { TemplateBackdrop, PaperSurface, resolvePalette } from '../../components/templates/TemplateBackdrop';
+import { templateById } from '../../domain/constants/templates';
+import { writingFontById } from '../../domain/constants/fonts';
+import { DEMO_ENTRIES } from '../fixtures/demoEntries';
 
-// Mock entry data
-const mockEntries: Record<string, any> = {
-  '1': {
-    id: 1,
-    created: 'May 27, 2026, 3:45 PM',
-    edited: 'May 27, 2026, 4:12 PM',
-    mood: 'happy',
-    emoji: '😊',
-    color: 'var(--mood-happy)',
-    content: `Today was absolutely wonderful! I finally finished that project I've been working on for weeks. The feeling of accomplishment is incredible.
-
-I celebrated by taking a long walk in the park. The weather was perfect - sunny but not too hot, with a gentle breeze. Saw the cutest dog playing fetch with its owner.
-
-Sometimes it's the simple things that make life beautiful. Grateful for days like this. ✨`,
-  },
-  '2': {
-    id: 2,
-    created: 'May 26, 2026, 9:20 AM',
-    edited: null,
-    mood: 'neutral',
-    emoji: '😌',
-    color: 'var(--mood-neutral)',
-    content: `Quiet Sunday morning with coffee and thoughts about the week ahead.
-
-Nothing particularly exciting happened today, but there's something peaceful about these calm moments. Just me, my thoughts, and a good cup of coffee.
-
-Thinking about what I want to accomplish this week. Setting some intentions for myself.`,
-  },
-  '3': {
-    id: 3,
-    created: 'May 24, 2026, 8:30 PM',
-    edited: null,
-    mood: 'nostalgic',
-    emoji: '🥺',
-    color: 'var(--mood-nostalgic)',
-    content: `Missing those summer days when everything felt simpler and lighter.
-
-Found an old photo album today. Saw pictures from high school, road trips with friends, lazy afternoons doing nothing in particular.
-
-Time moves so fast. Sometimes I wish I could go back, just for a day, to appreciate those moments even more. But I guess that's what makes memories precious - knowing they're in the past.
-
-Still grateful for all those experiences. They made me who I am. 🌙`,
-  },
-};
-
+/**
+ * Read-only saved-entry view. Uses the entry's template palette and default
+ * writing font so each page keeps its own visual identity (spec §38).
+ * ⚠️ Body text is fixture preview data until real entries exist (Phase 2).
+ */
 export function EntryViewScreen() {
   const navigate = useNavigate();
   const { entryId } = useParams();
-  const entry = mockEntries[entryId || '1'] || mockEntries['1'];
+  const [favorite, setFavorite] = useState<boolean | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const entry = useMemo(() => DEMO_ENTRIES.find((e) => e.id === entryId), [entryId]);
+
+  if (!entry) {
+    return (
+      <div className="pp-screen">
+        <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4">
+          <ScreenHeader eyebrow="Entry" title="Page not found" onBack={() => navigate(-1)} />
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <Mascot expression="sleepy" size="lg" hideBubble />
+            <p className="mt-4 text-[15px] font-bold text-[var(--pp-ink)]">This page wandered off</p>
+            <p className="mt-1 text-[13px] text-[var(--pp-ink-faint)]">It may be a demo page that isn't in this preview.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const template = templateById(entry.templateId);
+  const palette = resolvePalette(template);
+  const font = writingFontById(template.defaultFont as Parameters<typeof writingFontById>[0]);
+  const isFav = favorite ?? !!entry.favorite;
 
   return (
-    <div
-      className="min-h-screen pb-6"
-      style={{ background: entry.color, transition: 'background 0.5s' }}
-    >
-      {/* Header */}
-      <div className="bg-white border-b-4 border-black p-4 sticky top-0 z-10">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <button onClick={() => navigate('/recent')} className="p-2">
-            <ArrowLeft className="w-6 h-6" />
-          </button>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">{entry.emoji}</span>
-            <span className="text-sm font-semibold capitalize">{entry.mood}</span>
-          </div>
-          <button
-            onClick={() => navigate(`/write?template=default&edit=${entry.id}`)}
-            className="px-3 py-2 bg-[var(--petal-pink)] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[1px] hover:translate-y-[1px] transition-all flex items-center gap-1"
-          >
-            <Edit3 className="w-4 h-4" />
-            <span className="text-sm">Edit</span>
-          </button>
-        </div>
-      </div>
+    <div className="pp-screen">
+      <TemplateBackdrop templateId={entry.templateId} decor>
+        <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-4">
+          <ScreenHeader
+            eyebrow={entry.dateLabel}
+            title={entry.title}
+            onBack={() => navigate(-1)}
+            action={
+              <button
+                onClick={() => setFavorite(!isFav)}
+                aria-label={isFav ? 'Remove favorite' : 'Favorite'}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pp-line)] bg-[var(--pp-surface)]/90 text-[var(--pp-ink-soft)] shadow-[var(--pp-shadow-sm)]"
+              >
+                <Heart width={16} height={16} color={isFav ? 'var(--pp-petal-deep)' : 'var(--pp-ink-faint)'} fill={isFav ? 'var(--pp-petal)' : 'none'} />
+              </button>
+            }
+          />
 
-      <div className="max-w-2xl mx-auto p-6">
-        {/* Metadata */}
-        <div className="mb-6 space-y-2">
-          <div className="inline-block px-4 py-2 bg-white border-3 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-            <div className="flex items-center gap-2 text-sm">
-              <Calendar className="w-4 h-4" />
-              <span className="font-semibold">Created:</span>
-              <span>{entry.created}</span>
+          {/* entry paper */}
+          <PaperSurface palette={palette} lined texture motif={template.decor} className="flex-1 overflow-y-auto">
+            <div className="px-5 py-5" style={{ fontFamily: font.cssFamily, color: palette.ink }}>
+              <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: palette.accent }}>
+                {template.name}
+              </p>
+              <h2 className="mb-4 text-[22px] font-bold leading-snug">{entry.title}</h2>
+              <p className="whitespace-pre-wrap text-[16px] leading-[30px]">
+                {entry.preview}
+                {'\n\n'}
+                {/* fixture note — replaced by real entry body in Phase 2 */}
+                <span className="text-[13px] italic opacity-60">
+                  (This is a preview page — your real entries will live here once saving is ready.)
+                </span>
+              </p>
             </div>
-          </div>
+          </PaperSurface>
 
-          {entry.edited && (
-            <div className="inline-block ml-2 px-4 py-2 bg-white border-3 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-              <div className="flex items-center gap-2 text-sm">
-                <Edit3 className="w-4 h-4" />
-                <span className="font-semibold">Edited:</span>
-                <span>{entry.edited}</span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Mood Badge */}
-        <div className="mb-6">
-          <div className="inline-block px-4 py-2 bg-black text-white border-3 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+          {/* meta + actions */}
+          <div className="mt-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-xl">{entry.emoji}</span>
-              <span className="text-sm font-semibold capitalize">Saved Mood: {entry.mood}</span>
+              <span
+                className="rounded-full px-3 py-1.5 text-[11.5px] font-bold"
+                style={{ background: palette.soft, color: palette.ink }}
+              >
+                {entry.mood}
+              </span>
+              <span className="text-[12px] font-semibold text-[var(--pp-ink-faint)]">{entry.dateLabel}</span>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setConfirmDelete(true)}
+                aria-label="Delete entry"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pp-line)] bg-[var(--pp-surface)] text-[var(--pp-ink-soft)] shadow-[var(--pp-shadow-sm)] transition-transform active:scale-95"
+              >
+                <Trash width={16} height={16} />
+              </button>
+              <button
+                onClick={() => navigate(`/write/${entry.id}`)}
+                className="flex h-10 items-center gap-1.5 rounded-full bg-[var(--pp-petal)] px-4 text-[13px] font-bold text-[var(--pp-ink)] shadow-[var(--pp-shadow-petal)] transition-transform active:scale-95"
+              >
+                <Pencil width={14} height={14} /> Edit
+              </button>
             </div>
           </div>
         </div>
+      </TemplateBackdrop>
 
-        {/* Entry Content */}
-        <div className="bg-white border-4 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] p-8 mb-6">
-          <div
-            className="whitespace-pre-wrap leading-relaxed"
-            style={{
-              backgroundImage: 'repeating-linear-gradient(transparent, transparent 31px, #f0f0f0 31px, #f0f0f0 32px)',
-              lineHeight: '32px',
-              paddingTop: '4px',
-            }}
+      <BottomSheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this page?">
+        <p className="px-1 pb-4 text-[13.5px] leading-relaxed text-[var(--pp-ink-soft)]">
+          In the finished app, deleted pages rest in Trash for 30 days before
+          being removed forever. For now this is only a preview.
+        </p>
+        <div className="flex gap-2 pb-2">
+          <button
+            onClick={() => setConfirmDelete(false)}
+            className="flex-1 rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-4 py-3 text-[14px] font-bold text-[var(--pp-ink)]"
           >
-            {entry.content}
-          </div>
+            Keep it
+          </button>
+          <button
+            onClick={() => navigate('/archive')}
+            className="flex-1 rounded-[var(--pp-radius-md)] bg-[#e58aa0] px-4 py-3 text-[14px] font-bold text-white"
+          >
+            Move to Trash
+          </button>
         </div>
-
-        {/* Preserved Mascot State */}
-        <div className="bg-white border-4 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] p-6 inline-block">
-          <p className="text-xs font-semibold text-gray-500 mb-3">Emotional snapshot from this moment:</p>
-          <MascotCompanion emotion={entry.mood} size="medium" />
-        </div>
-      </div>
+      </BottomSheet>
     </div>
   );
 }

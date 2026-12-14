@@ -6,6 +6,7 @@ import { PetalButton, DecoLabel } from '../../components/ui/PetalButton';
 import { BottomSheet, SheetOption } from '../../components/ui/BottomSheet';
 import { BlossomSprig, DecoLayer, Petal } from '../../components/decorations/Decorations';
 import { TemplateBackdrop } from '../../components/templates/TemplateBackdrop';
+import { TemplatePreview } from '../../components/templates/TemplatePreview';
 import { WRITING_FONTS, type WritingFontId } from '../../domain/constants/fonts';
 import { SOUNDSCAPES } from '../../domain/constants/soundscapes';
 import { MY_COLOR_SWATCHES, TEMPLATE_LIST, type TemplateId } from '../../domain/constants/templates';
@@ -63,14 +64,13 @@ export function EntrySetupScreen() {
           </div>
         </header>
 
-        {/* mascot */}
-        <div className="relative z-10 mt-1 flex justify-center">
-          <Mascot expression="side-peeking" size="md" hideBubble />
-        </div>
-
-        {/* setup card */}
-        <div className="relative z-10 mx-auto mt-4 w-full max-w-md flex-1 px-4">
-          <div className="rounded-[var(--pp-radius-xl)] border border-[var(--pp-line)] bg-[var(--pp-surface)]/95 p-4 shadow-[var(--pp-shadow-md)] backdrop-blur-sm">
+        {/* setup card — mascot peeks around the left edge; extra left gutter keeps it on-screen */}
+        <div className="relative z-10 mx-auto mt-4 w-full max-w-md flex-1 overflow-x-clip px-4">
+          <div className="relative ml-8 w-[calc(100%-2rem)] sm:ml-10 sm:w-[calc(100%-2.5rem)]">
+            <div className="absolute top-2 z-0" style={{ left: -80 }} aria-hidden="true">
+              <Mascot expression="side-peeking" size="xl" hideBubble />
+            </div>
+            <div className="relative z-10 rounded-[var(--pp-radius-xl)] border border-[var(--pp-line)] bg-[var(--pp-surface)] p-4 shadow-[var(--pp-shadow-md)]">
             <DecoLabel className="mb-2 block">Writing environment</DecoLabel>
 
             {/* environment picker */}
@@ -127,6 +127,7 @@ export function EntrySetupScreen() {
             <p className="mt-3 text-center text-[11.5px] leading-relaxed text-[var(--pp-ink-faint)]">
               Everything stays on this device. AI companion features are optional and off until you say yes.
             </p>
+            </div>
           </div>
 
           <div className="mt-4 flex justify-center opacity-60">
@@ -144,17 +145,14 @@ export function EntrySetupScreen() {
               <button
                 key={t.id}
                 onClick={() => setTemplateId(t.id)}
-                className={`relative overflow-hidden rounded-[var(--pp-radius-md)] border-2 p-3 text-left transition-all ${
+                className={`relative overflow-hidden rounded-[var(--pp-radius-md)] border-2 p-2.5 text-left transition-all ${
                   active ? 'border-[var(--pp-petal-deep)] shadow-[var(--pp-shadow-md)]' : 'border-[var(--pp-line)] hover:border-[var(--pp-petal)]'
                 }`}
                 style={{ background: t.palette.bg }}
               >
-                <div className="mb-2 flex h-10 items-center gap-1 overflow-hidden rounded-lg px-2" style={{ background: t.palette.paper }}>
-                  <span className="h-1.5 w-8 rounded-full" style={{ background: t.palette.accent }} />
-                  <span className="h-1 w-5 rounded-full opacity-60" style={{ background: t.palette.ink }} />
-                </div>
-                <p className="text-[13px] font-bold" style={{ color: t.palette.ink }}>{t.name}</p>
-                <p className="mt-0.5 text-[10.5px] leading-tight" style={{ color: t.palette.ink, opacity: 0.65 }}>{t.tagline}</p>
+                <TemplatePreview templateId={t.id} palette={t.id === 'my-color' && customColor ? { bg: customColor } : undefined} className="mb-2 w-full" />
+                <p className="px-0.5 text-[13px] font-bold" style={{ color: t.palette.ink }}>{t.name}</p>
+                <p className="mt-0.5 px-0.5 text-[10.5px] leading-tight" style={{ color: t.palette.ink, opacity: 0.65 }}>{t.tagline}</p>
                 {active && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--pp-petal-deep)] text-[10px] font-bold text-white">✓</span>}
               </button>
             );

@@ -1,240 +1,293 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ArrowLeft, Heart, Calendar, Sparkles, Palette, Moon, Sun, Settings as SettingsIcon, Download, MessageCircle, Layout, Check } from 'lucide-react';
-import { FloatingDecorations, PixelGridBackground } from '../components/FloatingDecorations';
-import { MascotCompanion } from '../components/MascotCompanion';
+import {
+  Brush, Cloud, Download, KeyboardMusic, Lock, MagicEdit,
+  Music, Sparkles, Trash, User,
+} from 'pixelarticons/react';
+import { ScreenHeader, SettingsGroup, SettingsRow, Toggle } from '../../components/ui/primitives';
+import { BottomSheet } from '../../components/ui/BottomSheet';
+import { WRITING_FONTS } from '../../domain/constants/fonts';
+import { SOUNDSCAPES } from '../../domain/constants/soundscapes';
+import { TEMPLATE_LIST } from '../../domain/constants/templates';
 
+/**
+ * Settings — full visual interface for every preference area.
+ * Toggles work as local UI state for now; persistence, real audio,
+ * sync and companion AI arrive in Phases 2–7. Rows that depend on
+ * later phases open honest explanatory sheets instead of pretending.
+ */
 export function SettingsScreen() {
   const navigate = useNavigate();
-  const [selectedColor, setSelectedColor] = useState('petal-pink');
-  const [darkMode, setDarkMode] = useState(false);
+  const [sheet, setSheet] = useState<'sync' | 'export' | 'presets' | 'privacy' | 'font' | 'sound' | null>(null);
+  const [defaultFont, setDefaultFont] = useState('quicksand');
 
-  const colorThemes = [
-    { id: 'petal-pink', name: 'Petal Pink', color: '#FFB5C5', emoji: '🌸' },
-    { id: 'sakura', name: 'Sakura Dream', color: '#FFCCE0', emoji: '🌸' },
-    { id: 'warm-beige', name: 'Warm Beige', color: '#F5E6D3', emoji: '☕' },
-    { id: 'dreamy-blue', name: 'Dreamy Blue', color: '#C5D8E8', emoji: '☁️' },
-    { id: 'lavender', name: 'Lavender', color: '#E6D5F5', emoji: '💜' },
-    { id: 'mint', name: 'Soft Mint', color: '#D5F5E3', emoji: '🌿' },
-  ];
+  // Local UI preferences — visual state only, persisted in a later phase.
+  const [prefs, setPrefs] = useState({
+    signatureMusic: true,
+    soundscapes: true,
+    interfaceSounds: false,
+    companionEnabled: false,
+    companionReactions: true,
+    appLock: false,
+    privacyScreen: true,
+    reduceMotion: false,
+    largeText: false,
+    defaultSoundscape: 'silence',
+  });
+  const set = (k: keyof typeof prefs, v: boolean | string) =>
+    setPrefs((p) => ({ ...p, [k]: v }));
 
   return (
-    <div className="min-h-screen pb-24 relative overflow-hidden" style={{ background: 'linear-gradient(180deg, #FFE5F0 0%, #FFF0F8 50%, var(--cream) 100%)' }}>
-    <PixelGridBackground />
-    <FloatingDecorations />
+    <div className="pp-screen">
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ background: 'linear-gradient(180deg, #fdf0f4 0%, var(--pp-cream) 40%)' }}
+      />
+      <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-6">
+        <ScreenHeader eyebrow="Preferences" title="Settings" onBack={() => navigate(-1)} />
 
-      {/* Header Window */}
-      <div className="border-b-4 border-black bg-white shadow-[0px_4px_12px_rgba(0,0,0,0.1)] sticky top-0 z-20">
-        <div className="bg-gradient-to-r from-[var(--petal-pink)] to-[var(--petal-pink-light)] border-b-4 border-black px-4 py-2 flex items-center justify-between">
-          <button onClick={() => navigate('/')} className="flex items-center gap-2 hover:scale-105 transition-transform">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div className="flex items-center gap-2">
-            <SettingsIcon className="w-4 h-4 fill-current" />
-            <span className="pixel-font text-sm">settings.exe</span>
-          </div>
-          <div className="w-6"></div>
-        </div>
-      </div>
-
-      <div className="relative z-10 max-w-md mx-auto px-4 pt-6">
-        {/* Welcome Mascot */}
-        <div className="mb-6 border-4 border-black bg-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] overflow-hidden">
-          <div className="bg-gradient-to-r from-[var(--sakura-pink)] to-[var(--petal-pink)] border-b-4 border-black px-4 py-2">
-            <span className="pixel-font text-xs">companion.sys</span>
-          </div>
-          <div className="p-6 text-center bg-gradient-to-br from-white to-gray-50">
-            <MascotCompanion
-              emotion="neutral"
-              message="Customize your cozy space! 🌸"
-              position="bottom"
-              size="large"
+        <div className="flex-1 overflow-y-auto pb-2">
+          {/* Writing defaults */}
+          <SettingsGroup title="Writing defaults">
+            <SettingsRow
+              icon={<Brush width={18} height={18} />}
+              title="Default environment"
+              subtitle={TEMPLATE_LIST.find((t) => t.id === 'adaptive-diary')?.name}
+              onClick={() => navigate('/new')}
             />
-          </div>
-        </div>
+            <SettingsRow
+              icon={<KeyboardMusic width={18} height={18} />}
+              title="Default font"
+              subtitle={WRITING_FONTS.find((f) => f.id === defaultFont)?.label ?? 'Quicksand'}
+              onClick={() => setSheet('font')}
+            />
+          </SettingsGroup>
 
-        {/* Theme Customization Window */}
-        <section className="mb-6">
-          <div className="border-4 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] bg-white overflow-hidden">
-            <div className="bg-gradient-to-r from-[var(--petal-pink)] to-[var(--petal-pink-light)] border-b-4 border-black px-4 py-3 flex items-center gap-2">
-              <Palette className="w-5 h-5" />
-              <h2 className="font-bold">Color Palette</h2>
-            </div>
+          {/* Sound */}
+          <SettingsGroup title="Sound">
+            <SettingsRow
+              icon={<Music width={18} height={18} />}
+              title="Signature music"
+              subtitle="PetalPages theme on Home"
+              onClick={() => {}}
+              trailing={<Toggle checked={prefs.signatureMusic} onChange={(v) => set('signatureMusic', v)} label="Signature music" />}
+            />
+            <SettingsRow
+              icon={<Cloud width={18} height={18} />}
+              title="Soundscapes"
+              subtitle="Ambient audio while writing"
+              onClick={() => {}}
+              trailing={<Toggle checked={prefs.soundscapes} onChange={(v) => set('soundscapes', v)} label="Soundscapes" />}
+            />
+            <SettingsRow
+              icon={<Sparkles width={18} height={18} />}
+              title="Interface sounds"
+              subtitle="Soft taps and page turns"
+              onClick={() => {}}
+              trailing={<Toggle checked={prefs.interfaceSounds} onChange={(v) => set('interfaceSounds', v)} label="Interface sounds" />}
+            />
+            <SettingsRow
+              icon={<KeyboardMusic width={18} height={18} />}
+              title="Default soundscape"
+              subtitle={SOUNDSCAPES.find((s) => s.id === prefs.defaultSoundscape)?.name ?? 'Silence'}
+              onClick={() => setSheet('sound')}
+            />
+          </SettingsGroup>
 
-            <div className="p-5 bg-gradient-to-br from-white to-gray-50">
-              <p className="text-sm text-gray-600 mb-4 text-center">Choose your favorite theme ✨</p>
+          {/* Companion */}
+          <SettingsGroup title="Companion">
+            <SettingsRow
+              icon={<Sparkles width={18} height={18} />}
+              title="AI companion (Anya)"
+              subtitle={prefs.companionEnabled ? 'On — optional insights' : 'Off — diary works fully without her'}
+              onClick={() => {}}
+              trailing={<Toggle checked={prefs.companionEnabled} onChange={(v) => set('companionEnabled', v)} label="AI companion" />}
+            />
+            <SettingsRow
+              icon={<Sparkles width={18} height={18} />}
+              title="Companion reactions"
+              subtitle="Expressions while you write"
+              onClick={() => {}}
+              trailing={
+                <Toggle
+                  checked={prefs.companionReactions}
+                  onChange={(v) => set('companionReactions', v)}
+                  label="Companion reactions"
+                  disabled={!prefs.companionEnabled}
+                />
+              }
+            />
+          </SettingsGroup>
 
-              <div className="grid grid-cols-2 gap-3">
-                {colorThemes.map((theme) => (
-                  <button
-                    key={theme.id}
-                    onClick={() => setSelectedColor(theme.id)}
-                    className={`
-                      relative p-5 border-4 border-black transition-all overflow-hidden group
-                      ${selectedColor === theme.id ? 'shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] scale-105' : 'shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)]'}
-                    `}
-                    style={{ backgroundColor: theme.color }}
-                  >
-                    {/* Selected indicator */}
-                    {selectedColor === theme.id && (
-                      <div className="absolute top-2 right-2 w-6 h-6 bg-white border-2 border-black rounded-full flex items-center justify-center shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                        <Check className="w-4 h-4" />
-                      </div>
-                    )}
+          {/* Privacy */}
+          <SettingsGroup title="Privacy & security">
+            <SettingsRow
+              icon={<Lock width={18} height={18} />}
+              title="App lock"
+              subtitle="Require unlock to open PetalPages"
+              trailing={<Toggle checked={prefs.appLock} onChange={(v) => set('appLock', v)} label="App lock" />}
+            />
+            <SettingsRow
+              icon={<Lock width={18} height={18} />}
+              title="Privacy screen"
+              subtitle="Hide content in the app switcher"
+              trailing={<Toggle checked={prefs.privacyScreen} onChange={(v) => set('privacyScreen', v)} label="Privacy screen" />}
+            />
+            <SettingsRow
+              icon={<User width={18} height={18} />}
+              title="Privacy policy"
+              subtitle="What stays on your device"
+              onClick={() => setSheet('privacy')}
+            />
+          </SettingsGroup>
 
-                    <div className="text-3xl mb-2 filter drop-shadow-lg">{theme.emoji}</div>
-                    <p className="text-xs font-bold">{theme.name}</p>
+          {/* Appearance */}
+          <SettingsGroup title="Appearance">
+            <SettingsRow
+              icon={<Sparkles width={18} height={18} />}
+              title="Reduce motion"
+              subtitle="Calmer animations"
+              trailing={<Toggle checked={prefs.reduceMotion} onChange={(v) => set('reduceMotion', v)} label="Reduce motion" />}
+            />
+            <SettingsRow
+              icon={<KeyboardMusic width={18} height={18} />}
+              title="Larger text"
+              subtitle="Bigger writing and labels"
+              trailing={<Toggle checked={prefs.largeText} onChange={(v) => set('largeText', v)} label="Larger text" />}
+            />
+          </SettingsGroup>
 
-                    {/* Preview dots */}
-                    <div className="flex gap-1 mt-3">
-                      <div className="w-2 h-2 bg-black rounded-full opacity-20"></div>
-                      <div className="w-2 h-2 bg-black rounded-full opacity-20"></div>
-                      <div className="w-2 h-2 bg-black rounded-full opacity-20"></div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+          {/* Data */}
+          <SettingsGroup title="Data">
+            <SettingsRow
+              icon={<Download width={18} height={18} />}
+              title="Export & backup"
+              subtitle="Download or restore your diary"
+              onClick={() => setSheet('export')}
+            />
+            <SettingsRow
+              icon={<Cloud width={18} height={18} />}
+              title="Cloud sync"
+              subtitle="Optional sync across devices"
+              onClick={() => setSheet('sync')}
+            />
+            <SettingsRow
+              icon={<Trash width={18} height={18} />}
+              title="Trash"
+              subtitle="Deleted pages (30-day restore)"
+              onClick={() => navigate('/trash')}
+            />
+          </SettingsGroup>
 
-        {/* Display Options Window */}
-        <section className="mb-6">
-          <div className="border-4 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] bg-white overflow-hidden">
-            <div className="bg-gradient-to-r from-[var(--sakura-pink)] to-[var(--petal-pink)] border-b-4 border-black px-4 py-3 flex items-center gap-2">
-              <Sparkles className="w-5 h-5" />
-              <h2 className="font-bold">Display</h2>
-            </div>
+          {/* Customization */}
+          <SettingsGroup title="Customize">
+            <SettingsRow
+              icon={<MagicEdit width={18} height={18} />}
+              title="Custom template presets"
+              subtitle="Save your own page styles"
+              onClick={() => setSheet('presets')}
+            />
+          </SettingsGroup>
 
-            <div className="p-5 bg-gradient-to-br from-white to-gray-50 space-y-4">
-              {/* Dark Mode Toggle */}
-              <div className="flex items-center justify-between p-3 border-3 border-black bg-white">
-                <div className="flex items-center gap-3">
-                  {darkMode ? <Moon className="w-5 h-5 fill-current" /> : <Sun className="w-5 h-5 fill-current" />}
-                  <div>
-                    <p className="font-bold text-sm">Night Mode</p>
-                    <p className="text-xs text-gray-500">Cozy dark theme</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setDarkMode(!darkMode)}
-                  className={`
-                    w-16 h-8 border-3 border-black relative transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]
-                    ${darkMode ? 'bg-gradient-to-r from-gray-700 to-gray-900' : 'bg-gradient-to-r from-gray-200 to-gray-300'}
-                  `}
-                >
-                  <div
-                    className={`
-                      absolute top-0.5 w-7 h-6 bg-white border-2 border-black transition-transform shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]
-                      ${darkMode ? 'translate-x-7' : 'translate-x-0.5'}
-                    `}
-                  ></div>
-                </button>
-              </div>
-
-              <div className="text-center py-2">
-                <p className="text-xs text-gray-500">
-                  ✨ More magical options coming soon!
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Personalization Window */}
-        <section className="mb-6">
-          <div className="border-4 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] bg-white overflow-hidden">
-            <div className="bg-gradient-to-r from-[var(--warm-beige)] to-[#FAE5D3] border-b-4 border-black px-4 py-3 flex items-center gap-2">
-              <Heart className="w-5 h-5 fill-current" />
-              <h2 className="font-bold">Personalization</h2>
-            </div>
-
-            <div className="p-4 bg-gradient-to-br from-white to-gray-50 space-y-3">
-              <button className="w-full text-left p-4 border-3 border-black bg-white hover:bg-gray-50 transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] hover:translate-y-[-2px] group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[var(--petal-pink)] border-2 border-black rounded flex items-center justify-center">
-                    <Layout className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-bold text-sm">Default Template</p>
-                    <p className="text-xs text-gray-500">Set your preferred writing style</p>
-                  </div>
-                  <div className="text-xl opacity-0 group-hover:opacity-100 transition-opacity">→</div>
-                </div>
-              </button>
-
-              <button className="w-full text-left p-4 border-3 border-black bg-white hover:bg-gray-50 transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] hover:translate-y-[-2px] group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[var(--sakura-pink)] border-2 border-black rounded flex items-center justify-center">
-                    <MessageCircle className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-bold text-sm">Companion Messages</p>
-                    <p className="text-xs text-gray-500">Customize emotional responses</p>
-                  </div>
-                  <div className="text-xl opacity-0 group-hover:opacity-100 transition-opacity">→</div>
-                </div>
-              </button>
-
-              <button className="w-full text-left p-4 border-3 border-black bg-white hover:bg-gray-50 transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] hover:translate-y-[-2px] group">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[var(--dreamy-blue)] border-2 border-black rounded flex items-center justify-center">
-                    <Download className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-bold text-sm">Export Memories</p>
-                    <p className="text-xs text-gray-500">Download as PDF or text file</p>
-                  </div>
-                  <div className="text-xl opacity-0 group-hover:opacity-100 transition-opacity">→</div>
-                </div>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* About Window */}
-        <section className="mb-4">
-          <div className="border-4 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] bg-gradient-to-br from-white to-[var(--petal-pink-light)] overflow-hidden">
-            <div className="bg-gradient-to-r from-gray-700 to-gray-900 border-b-4 border-black px-4 py-2">
-              <span className="pixel-font text-xs text-white">about.txt</span>
-            </div>
-            <div className="p-6 text-center">
-              <div className="text-4xl mb-3">🌸</div>
-              <p className="text-sm font-bold text-gray-700 mb-1">PetalPages v1.0.0</p>
-              <p className="text-xs text-gray-600 mb-4">Your emotionally responsive diary companion</p>
-              <div className="border-t-2 border-black pt-4 mt-4">
-                <p className="text-xs pixel-font text-gray-700">
-                  Made with petals & pixels 🌸✨
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 bg-gradient-to-t from-[var(--petal-pink)] to-[var(--petal-pink-light)] border-t-4 border-black p-4 shadow-[0px_-4px_12px_rgba(0,0,0,0.1)] z-50">
-        <div className="max-w-md mx-auto flex justify-around">
-          <button onClick={() => navigate('/')} className="flex flex-col items-center gap-1 transition-transform hover:scale-110">
-            <div className="w-12 h-12 rounded-lg bg-white border-3 border-black flex items-center justify-center shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-              <Heart className="w-6 h-6" />
-            </div>
-            <span className="text-xs font-semibold">Home</span>
-          </button>
-          <button onClick={() => navigate('/recent')} className="flex flex-col items-center gap-1 transition-transform hover:scale-110">
-            <div className="w-12 h-12 rounded-lg bg-white border-3 border-black flex items-center justify-center shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-              <Calendar className="w-6 h-6" />
-            </div>
-            <span className="text-xs font-semibold">Recent</span>
-          </button>
-          <button onClick={() => navigate('/settings')} className="flex flex-col items-center gap-1 transition-transform hover:scale-110">
-            <div className="w-12 h-12 rounded-lg bg-white border-3 border-black flex items-center justify-center shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-              <Sparkles className="w-6 h-6 fill-black" />
-            </div>
-            <span className="text-xs font-semibold">Settings</span>
-          </button>
+          <p className="mt-6 text-center text-[11px] leading-relaxed text-[var(--pp-ink-faint)]">
+            Preferences are preview states in this build — they'll be saved
+            to your device when storage arrives.
+          </p>
         </div>
       </div>
+
+      {/* ── explanatory sheets (honest about later phases) ── */}
+      <BottomSheet open={sheet === 'sync'} onClose={() => setSheet(null)} title="Cloud sync">
+        <p className="px-1 pb-4 text-[13.5px] leading-relaxed text-[var(--pp-ink-soft)]">
+          Optional end-to-end encrypted sync arrives in a later phase.
+          Until then everything lives only on this device — no account,
+          no cloud, nothing to leak.
+        </p>
+        <div className="rounded-[var(--pp-radius-md)] bg-[var(--pp-cream)] p-3.5 text-[12.5px] text-[var(--pp-ink-soft)]">
+          🔒 Planned: encrypted backup, device-to-device restore, conflict-free merge.
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={sheet === 'export'} onClose={() => setSheet(null)} title="Export & backup">
+        <p className="px-1 pb-4 text-[13.5px] leading-relaxed text-[var(--pp-ink-soft)]">
+          Export to PDF/JSON and automatic local backups are planned for a
+          later phase. Your entries will always remain exportable — that's
+          a core promise of PetalPages.
+        </p>
+        <div className="space-y-2 pb-2">
+          {['Export as PDF', 'Export as JSON', 'Restore from backup'].map((label) => (
+            <button
+              key={label}
+              onClick={() => setSheet(null)}
+              className="flex w-full items-center justify-between rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-4 py-3 text-[14px] font-bold text-[var(--pp-ink)] opacity-70"
+            >
+              {label}
+              <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--pp-ink-faint)]">soon</span>
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={sheet === 'presets'} onClose={() => setSheet(null)} title="Custom presets">
+        <p className="px-1 pb-3 text-[13px] leading-relaxed text-[var(--pp-ink-faint)]">
+          Save any combination of environment, font, color and decorations as
+          a one-tap preset. Presets arrive with template editing.
+        </p>
+        <div className="grid grid-cols-2 gap-2.5 pb-2">
+          {['Morning pages', 'Rainy day', 'Gratitude'].map((name) => (
+            <div key={name} className="rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)] p-3 opacity-70">
+              <div className="mb-2 h-10 rounded-lg" style={{ background: 'linear-gradient(135deg,#ffd9e2,#e6e9f4)' }} />
+              <p className="text-[13px] font-bold text-[var(--pp-ink)]">{name}</p>
+              <p className="text-[10.5px] text-[var(--pp-ink-faint)]">Preset · coming soon</p>
+            </div>
+          ))}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={sheet === 'font'} onClose={() => setSheet(null)} title="Default writing font">
+        <div className="space-y-2 pb-2">
+          {WRITING_FONTS.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => { setDefaultFont(f.id); setSheet(null); }}
+              className={`flex w-full items-center justify-between rounded-[var(--pp-radius-md)] border px-4 py-3 text-left transition-all ${
+                defaultFont === f.id ? 'border-[var(--pp-petal-deep)] bg-[var(--pp-petal-soft)]' : 'border-[var(--pp-line)] bg-[var(--pp-surface)]'
+              }`}
+            >
+              <span>
+                <span className="block text-[14px] font-bold text-[var(--pp-ink)]">{f.label}</span>
+                <span className="block text-[12px] text-[var(--pp-ink-faint)]">{f.sample}</span>
+              </span>
+              <span className="text-[20px]" style={{ fontFamily: f.cssFamily }}>Aa</span>
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Default soundscape">
+        <div className="space-y-2 pb-2">
+          {SOUNDSCAPES.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => { set('defaultSoundscape', s.id); setSheet(null); }}
+              className={`flex w-full items-center justify-between rounded-[var(--pp-radius-md)] border px-4 py-3 text-left transition-all ${
+                prefs.defaultSoundscape === s.id ? 'border-[var(--pp-petal-deep)] bg-[var(--pp-petal-soft)]' : 'border-[var(--pp-line)] bg-[var(--pp-surface)]'
+              }`}
+            >
+              <span className="text-[14px] font-bold text-[var(--pp-ink)]">{s.name}</span>
+              {prefs.defaultSoundscape === s.id && <span className="text-[12px] font-bold text-[var(--pp-petal-deep)]">✓</span>}
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={sheet === 'privacy'} onClose={() => setSheet(null)} title="Privacy promise">
+        <div className="space-y-2.5 px-1 pb-2 text-[13.5px] leading-relaxed text-[var(--pp-ink-soft)]">
+          <p><strong className="text-[var(--pp-ink)]">On this device.</strong> Entries, moods and drafts never leave your phone unless you explicitly export or sync them.</p>
+          <p><strong className="text-[var(--pp-ink)]">Optional companion.</strong> AI features are off by default and only run with your consent.</p>
+          <p><strong className="text-[var(--pp-ink)]">No ads, no tracking.</strong> PetalPages has no accounts required and no data brokerage — ever.</p>
+        </div>
+      </BottomSheet>
     </div>
   );
 }

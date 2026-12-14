@@ -1,0 +1,141 @@
+import { useNavigate } from 'react-router';
+import {
+  BookOpen, Brush, Cloud, Download, Heart, Lock, MagicEdit,
+  Music, Notebook, Sparkles, Trash, User,
+} from 'pixelarticons/react';
+import { BottomNav } from '../../components/navigation/BottomNav';
+import { Mascot } from '../../components/mascot/Mascot';
+import { ScreenHeader, SettingsGroup, SettingsRow } from '../../components/ui/primitives';
+import { DEMO_ENTRIES } from '../fixtures/demoEntries';
+
+/**
+ * My Space — profile hub. Rows navigate to the redesigned Settings and
+ * feature screens. Stats are computed from the Phase-1 demo fixture.
+ */
+export function ProfileScreen() {
+  const navigate = useNavigate();
+  const total = DEMO_ENTRIES.length;
+  const favs = DEMO_ENTRIES.filter((e) => e.favorite).length;
+
+  return (
+    <div className="pp-screen">
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ background: 'linear-gradient(180deg, #f6f0fa 0%, var(--pp-cream) 45%)' }}
+      />
+      <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-4">
+        <ScreenHeader eyebrow="My Space" title="Your diary" onBack={() => navigate('/home')} />
+
+        {/* identity card */}
+        <div className="relative mt-1 flex items-center gap-4 rounded-[var(--pp-radius-xl)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-5 py-5 shadow-[var(--pp-shadow-md)]">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[var(--pp-petal-soft)] bg-[var(--pp-petal-soft)]">
+            <Mascot expression="happy" size="sm" hideBubble />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[18px] font-bold text-[var(--pp-ink)]">You</h2>
+            <p className="text-[12.5px] text-[var(--pp-ink-faint)]"> journaling since today</p>
+            <div className="mt-1.5 flex gap-2">
+              <span className="rounded-full bg-[var(--pp-petal-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--pp-petal-deep)]">
+                {total} pages
+              </span>
+              <span className="rounded-full bg-[#e6e9f4] px-2.5 py-0.5 text-[11px] font-bold text-[#46536e]">
+                {favs} favorites
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto pb-2">
+          <SettingsGroup title="Journal">
+            <SettingsRow
+              icon={<Notebook width={18} height={18} />}
+              title="Writing defaults"
+              subtitle="Font, paper style and environment"
+              onClick={() => navigate('/settings')}
+            />
+            <SettingsRow
+              icon={<Brush width={18} height={18} />}
+              title="Templates & colors"
+              subtitle="Presets and custom palette"
+              onClick={() => navigate('/settings')}
+            />
+            <SettingsRow
+              icon={<BookOpen width={18} height={18} />}
+              title="Reflections"
+              subtitle="Gentle look back at your pages"
+              onClick={() => navigate('/reflections')}
+            />
+          </SettingsGroup>
+
+          <SettingsGroup title="Sound & companion">
+            <SettingsRow
+              icon={<Music width={18} height={18} />}
+              title="Music & soundscapes"
+              subtitle="Signature theme and ambient sound"
+              onClick={() => navigate('/settings')}
+            />
+            <SettingsRow
+              icon={<Sparkles width={18} height={18} />}
+              title="Companion (Anya)"
+              subtitle="Reactions, insights and check-ins"
+              onClick={() => navigate('/settings')}
+            />
+          </SettingsGroup>
+
+          <SettingsGroup title="Privacy & data">
+            <SettingsRow
+              icon={<Lock width={18} height={18} />}
+              title="Privacy & app lock"
+              subtitle="Face unlock, privacy screen"
+              onClick={() => navigate('/settings')}
+            />
+            <SettingsRow
+              icon={<Download width={18} height={18} />}
+              title="Export & backup"
+              subtitle="Your entries, always portable"
+              onClick={() => navigate('/settings')}
+            />
+            <SettingsRow
+              icon={<Cloud width={18} height={18} />}
+              title="Cloud sync"
+              subtitle="Optional backup across devices"
+              onClick={() => navigate('/settings')}
+            />
+          </SettingsGroup>
+
+          <SettingsGroup title="Library">
+            <SettingsRow
+              icon={<MagicEdit width={18} height={18} />}
+              title="Custom templates"
+              subtitle="Save your favorite page styles"
+              onClick={() => navigate('/settings')}
+            />
+            <SettingsRow
+              icon={<Heart width={18} height={18} />}
+              title="Favorites"
+              subtitle="Your most-loved pages"
+              onClick={() => navigate('/archive')}
+            />
+            <SettingsRow
+              icon={<Trash width={18} height={18} />}
+              title="Trash"
+              subtitle="Recently deleted pages"
+              onClick={() => navigate('/trash')}
+            />
+            <SettingsRow
+              icon={<User width={18} height={18} />}
+              title="Account"
+              subtitle="Local profile — sign-in optional"
+              onClick={() => navigate('/settings')}
+            />
+          </SettingsGroup>
+
+          <p className="mt-6 text-center text-[11px] text-[var(--pp-ink-faint)]">
+            PetalPages · your words never leave this device
+          </p>
+        </div>
+      </div>
+      <BottomNav />
+    </div>
+  );
+}

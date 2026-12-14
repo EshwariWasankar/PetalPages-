@@ -14,6 +14,7 @@ export default tseslint.config(
       'backend/',
       'playwright-report/',
       'test-results/',
+      'tests/e2e/',
     ],
   },
   js.configs.recommended,

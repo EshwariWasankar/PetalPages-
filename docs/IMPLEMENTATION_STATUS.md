@@ -27,7 +27,7 @@ Legend: ⬜ NOT STARTED · 🔵 IN PROGRESS · 🟢 IMPLEMENTED · ✅ TESTED ·
 - [ ] `pnpm-workspace.yaml` removed — npm chosen as package manager (documented)
 - [ ] Old Desktop copy untouched (never accessed)
 
-## Phase 1 — Visual redesign and design system — 🔵 IN PROGRESS (awaiting visual approval gate)
+## Phase 1 — Visual redesign and design system — 🟢 IMPLEMENTED (awaiting final owner review)
 
 - [x] Reviewed palette/template references + spec palettes (could not view JPGs directly — implemented from spec hex palettes; owner review will validate)
 - [x] Old RPG/pixel-border UI replaced on Home, Writing, New Entry, Splash
@@ -40,19 +40,25 @@ Legend: ⬜ NOT STARTED · 🔵 IN PROGRESS · 🟢 IMPLEMENTED · ✅ TESTED ·
 - [x] Writing screen redesigned: immersive fixed-viewport layout, paper surface w/ texture+lines, contentEditable editor w/ real B/I/U/lists/undo/redo, font+size controls, template/font/soundscape/color sheets, small corner mascot, control dock above keyboard
 - [x] New Entry prep screen (`/new`): environment/font/soundscape pickers → Start Writing
 - [x] Splash refreshed (no fake % loader), NotFoundScreen added, canonical routes wired (secondary routes → transitional prototype screens)
-- [x] Screenshots: `design/screenshots/phase1/` — 5 viewports × splash/home/new + writing states (empty, typed, sheets, sakura, my-color, keyboard-open)
-- [x] Automated checks: build ✅ typecheck ✅ lint ✅ (1 pre-existing warning) test ✅ 2/2; layout-check 36/36 PASS (mascot loaded, no h-overflow @320–430px, dock visible with keyboard open)
-- [ ] **Owner visual approval — REQUIRED before Phase 2**
-- [ ] Secondary screens redesign (after approval)
-- [ ] Template preview cards / remaining Phase 1 polish
+- [x] Screenshots: `design/screenshots/phase1/` — ~60 PNGs: 5 viewports × splash/onboarding/home/new/archive/calendar/profile + writing states (all 4 themes, sheets, keyboard-open) + settings/reflections/trash/entry-view
+- [x] Automated checks: build ✅ typecheck ✅ lint ✅ test ✅ 2/2; layout-check all PASS incl. secondary screens, side-peek mascot, keyboard-open dock
+- [x] **Conditional visual approval received** — corrections implemented:
+  - [x] `side-peeking` mascot repositioned: dedicated left-edge peek variant on `/new` (character center on card boundary, opaque card occludes body; extra left gutter prevents clipping at 320px)
+  - [x] Writing companion enlarged to ~90px visible artwork (lg=120px box, bottom-right, gentle idle speech bubble)
+  - [x] All 4 templates substantially enhanced: original pixel-art SVG sprite library (`components/templates/pixel.tsx` — blossom/branch/butterfly, coffee/croissant/cookie/bean/pot, cloud/moon/star, envelope/seal/pressed-flower/bow), composed corner clusters, animations (petal drift, steam rise, butterfly flutter, cloud drift, star twinkle), theme washi/gingham/lace details, plus per-template corner motifs inside the paper surface
+  - [x] Template previews now render the real `TemplateBackdrop` (palette + decor) via `TemplatePreview` in all selector sheets
+  - [x] Remaining screens redesigned in the approved system: Onboarding (3 slides + honest AI-consent toggle), Archive (search/filter/sort), Calendar (real month grid + day entries), EntryView (template-faithful read view + favorite/delete sheet), My Space/Profile (hub), Settings (all groups: writing defaults, sound, companion, privacy/app lock, appearance, export/backup, sync, presets — toggles are local UI state, later-phase features open honest "planned" sheets), Reflections (local stats), Trash (restore/delete-forever on fixture), NotFound
+  - [x] Legacy prototype screens deleted: `RecentEntriesScreen`, `DateSearchScreen`, `TemplateSelectionScreen`, entire dead `src/app/components/` Figma kit + `src/imports/` (unreferenced); legacy routes redirect to canonical screens
+- [ ] **Owner final review — Phase 1 closes on approval; Phase 2 awaits authorization**
 
 **Known Phase-1 limitations (explicitly temporary):**
-- Home "recent entries" use `src/app/fixtures/demoEntries.ts` — marked temporary, replaced by real repository in Phase 2.
+- Home/Archive/Calendar/Reflections/Trash/EntryView use `src/app/fixtures/demoEntries.ts` + `DEMO_TRASH` — marked temporary fixtures, replaced by real repository in Phase 2. Trash restore/delete-forever operate on fixture state only.
 - Writing screen does not persist yet (Phase 2); status chip honestly says "Draft".
 - Soundscape/font/template selections are stored in component state only (audio Phase 4, persistence Phase 2/3).
 - "Adaptive colors" toggle is present but palette adaptation engine lands in Phase 3/5.
-- Secondary screens (archive/calendar/profile/settings/trash/etc.) still show prototype design — transitional routes only.
+- Settings toggles are local UI state only (persistence Phase 2); export/backup, cloud sync, custom presets show honest "planned" sheets; companion AI off by default.
 - Emotion→mascot on writing screen uses a tiny local keyword hint for visual demo only — NOT the AI system (Phase 5/6).
+- Pixel sprites are original hand-authored SVG art (no external assets); mascot WebP art remains third-party — licensing flag stands for release.
 
 ## Phase 2 — Local database and core diary — ⬜ NOT STARTED
 

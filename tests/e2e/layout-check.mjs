@@ -73,5 +73,44 @@ for (const [w, h, label] of [[320, 568, '320'], [360, 740, '360'], [390, 844, '3
   await ctx.close();
 }
 
+// secondary screens — overflow + console sanity at phone size
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  for (const route of ['/onboarding', '/archive', '/calendar', '/profile', '/settings', '/reflections', '/trash', '/entry/demo-1', '/entry/nonexistent']) {
+    await page.goto(`${BASE}${route}`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(350);
+    const r = await page.evaluate(() => ({
+      hOverflow: document.documentElement.scrollWidth > window.innerWidth,
+      scrollW: document.documentElement.scrollWidth,
+    }));
+    ok(`${route} no h-overflow`, !r.hOverflow, `scrollW=${r.scrollW}`);
+  }
+  ok('secondary screens no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
+// /new side-peeking mascot stays on-screen at narrow width
+{
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/new`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(500);
+  const peek = await page.evaluate(() => {
+    const img = document.querySelector('img[src*="side-peeking"]');
+    if (!img) return { found: false };
+    const r = img.getBoundingClientRect();
+    return { found: true, left: Math.round(r.left), right: Math.round(r.right), vw: window.innerWidth };
+  });
+  // container may extend off-screen left (transparent padding); the artwork
+  // itself must remain visible and the page must not gain h-scroll
+  const hOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  ok('side-peek mascot visible, no h-overflow', peek.found && peek.right > 40 && peek.right <= peek.vw + 2 && !hOverflow, JSON.stringify({ ...peek, hOverflow }));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(results.join('\n'));

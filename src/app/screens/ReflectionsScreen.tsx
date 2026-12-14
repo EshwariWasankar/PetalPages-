@@ -1,0 +1,110 @@
+import { useMemo } from 'react';
+import { useNavigate } from 'react-router';
+import { Chart, Heart, Notebook, Star } from 'pixelarticons/react';
+import { BottomNav } from '../../components/navigation/BottomNav';
+import { Mascot } from '../../components/mascot/Mascot';
+import { ScreenHeader, SettingsGroup } from '../../components/ui/primitives';
+import { TEMPLATE_LIST, templateById } from '../../domain/constants/templates';
+import { DEMO_ENTRIES } from '../fixtures/demoEntries';
+
+/**
+ * Reflections — gentle local stats computed from the diary.
+ * Phase 1: aggregates the DEMO_ENTRIES fixture; real mood analysis
+ * and LLM reflections arrive in Phase 5.
+ */
+export function ReflectionsScreen() {
+  const navigate = useNavigate();
+
+  const stats = useMemo(() => {
+    const total = DEMO_ENTRIES.length;
+    const favs = DEMO_ENTRIES.filter((e) => e.favorite).length;
+    const moods = new Map<string, number>();
+    DEMO_ENTRIES.forEach((e) => moods.set(e.mood, (moods.get(e.mood) ?? 0) + 1));
+    const topMood = [...moods.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const byTemplate = TEMPLATE_LIST.map((t) => ({
+      ...t,
+      count: DEMO_ENTRIES.filter((e) => e.templateId === t.id).length,
+    })).filter((t) => t.count > 0);
+    return { total, favs, topMood, byTemplate };
+  }, []);
+
+  return (
+    <div className="pp-screen">
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ background: 'linear-gradient(180deg, #f6f0fa 0%, var(--pp-cream) 45%)' }}
+      />
+      <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-4">
+        <ScreenHeader eyebrow="Look back" title="Reflections" onBack={() => navigate(-1)} />
+
+        <div className="flex-1 overflow-y-auto pb-2">
+          {/* gentle note */}
+          <div className="flex items-start gap-3 rounded-[var(--pp-radius-lg)] border border-[var(--pp-line)] bg-[var(--pp-surface)] p-4 shadow-[var(--pp-shadow-sm)]">
+            <Mascot expression="neutral-listening" size="sm" hideBubble className="shrink-0" />
+            <p className="text-[13px] leading-relaxed text-[var(--pp-ink-soft)]">
+              A quiet look at your pages so far — counts and patterns only.
+              Deeper reflections (and companion insights) arrive later;
+              nothing here is judged.
+            </p>
+          </div>
+
+          {/* stat cards */}
+          <div className="mt-4 grid grid-cols-3 gap-2.5">
+            {[
+              { icon: <Notebook width={16} height={16} />, value: stats.total, label: 'pages' },
+              { icon: <Heart width={16} height={16} />, value: stats.favs, label: 'favorites' },
+              { icon: <Star width={16} height={16} />, value: stats.topMood ?? '—', label: 'mood' },
+            ].map((s, i) => (
+              <div key={i} className="flex flex-col items-center rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-2 py-3.5 shadow-[var(--pp-shadow-sm)]">
+                <span className="mb-1.5 text-[var(--pp-petal-deep)]">{s.icon}</span>
+                <span className="text-[18px] font-bold capitalize text-[var(--pp-ink)]">{s.value}</span>
+                <span className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--pp-ink-faint)]">{s.label}</span>
+              </div>
+            ))}
+          </div>
+
+          <SettingsGroup title="Pages by environment">
+            <div className="space-y-2.5 rounded-[var(--pp-radius-lg)] border border-[var(--pp-line)] bg-[var(--pp-surface)] p-4 shadow-[var(--pp-shadow-sm)]">
+              {stats.byTemplate.map((t) => {
+                const pct = stats.total ? Math.round((t.count / stats.total) * 100) : 0;
+                return (
+                  <div key={t.id}>
+                    <div className="mb-1 flex items-center justify-between text-[12.5px] font-bold">
+                      <span className="text-[var(--pp-ink)]">{t.name}</span>
+                      <span className="text-[var(--pp-ink-faint)]">{t.count} · {pct}%</span>
+                    </div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-[var(--pp-cream-deep)]">
+                      <div
+                        className="h-full rounded-full transition-all duration-700"
+                        style={{ width: `${pct}%`, background: templateById(t.id).palette.accent }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+              <p className="pt-1 text-[11.5px] text-[var(--pp-ink-faint)]">
+                Based on {stats.total} sample {stats.total === 1 ? 'page' : 'pages'} — your real reflections will grow from here.
+              </p>
+            </div>
+          </SettingsGroup>
+
+          <SettingsGroup title="A gentle prompt">
+            <button
+              onClick={() => navigate('/new')}
+              className="flex w-full items-center gap-3 rounded-[var(--pp-radius-lg)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-4 py-4 text-left shadow-[var(--pp-shadow-sm)] transition-all hover:shadow-[var(--pp-shadow-md)]"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-[var(--pp-petal-soft)] text-[var(--pp-petal-deep)]">
+                <Chart width={20} height={20} />
+              </span>
+              <span>
+                <span className="block text-[14px] font-bold text-[var(--pp-ink)]">What repeated this week?</span>
+                <span className="block text-[12px] text-[var(--pp-ink-faint)]">Write about the pattern you noticed.</span>
+              </span>
+            </button>
+          </SettingsGroup>
+        </div>
+      </div>
+      <BottomNav />
+    </div>
+  );
+}

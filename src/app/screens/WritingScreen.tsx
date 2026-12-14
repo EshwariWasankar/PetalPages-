@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { Mascot } from '../../components/mascot/Mascot';
 import { TemplateBackdrop, PaperSurface, resolvePalette, type PaletteOverride } from '../../components/templates/TemplateBackdrop';
+import { TemplatePreview } from '../../components/templates/TemplatePreview';
 import { BottomSheet, SheetOption } from '../../components/ui/BottomSheet';
 import { DecoLabel } from '../../components/ui/PetalButton';
 import { WRITING_FONTS, writingFontById, type WritingFontId } from '../../domain/constants/fonts';
@@ -130,7 +131,7 @@ export function WritingScreen() {
 
         {/* ── Editor ──────────────────────────────────────── */}
         <div className="relative z-10 flex min-h-0 flex-1 flex-col px-4 pb-2">
-          <PaperSurface palette={palette} lined texture className="flex min-h-0 flex-1 flex-col">
+          <PaperSurface palette={palette} lined texture motif={template.decor} className="flex min-h-0 flex-1 flex-col">
             {/* title */}
             <input
               value={title}
@@ -195,9 +196,13 @@ export function WritingScreen() {
           </div>
         </div>
 
-        {/* ── Companion ───────────────────────────────────── */}
-        <div className="pointer-events-none absolute bottom-24 right-3 z-30">
-          <Mascot expression={mascotExpr} size="sm" hideBubble />
+        {/* ── Companion (~90px artwork, bubble only as a gentle idle hint) ── */}
+        <div className="pointer-events-none absolute bottom-28 right-3 z-30">
+          <Mascot
+            expression={mascotExpr}
+            size="lg"
+            message={hasTyped ? null : 'however today goes, it counts.'}
+          />
         </div>
 
         {/* ── Control dock (stays above keyboard) ─────────── */}
@@ -246,18 +251,14 @@ export function WritingScreen() {
                   // Adopt the template's recommended font unless user overrides later
                   if (init.fontId == null) setFontId(t.defaultFont as WritingFontId);
                 }}
-                className={`relative overflow-hidden rounded-[var(--pp-radius-md)] border-2 p-3 text-left transition-all ${
+                className={`relative overflow-hidden rounded-[var(--pp-radius-md)] border-2 p-2.5 text-left transition-all ${
                   active ? 'border-[var(--pp-petal-deep)] shadow-[var(--pp-shadow-md)]' : 'border-[var(--pp-line)] hover:border-[var(--pp-petal)]'
                 }`}
                 style={{ background: t.palette.bg }}
               >
-                <div className="mb-2 flex h-10 items-center gap-1 overflow-hidden rounded-lg px-2" style={{ background: t.palette.paper }}>
-                  <span className="h-1.5 w-8 rounded-full" style={{ background: t.palette.accent }} />
-                  <span className="h-1 w-5 rounded-full opacity-60" style={{ background: t.palette.ink }} />
-                  <span className="h-1 w-3 rounded-full opacity-40" style={{ background: t.palette.ink }} />
-                </div>
-                <p className="text-[13px] font-bold" style={{ color: t.palette.ink }}>{t.name}</p>
-                <p className="mt-0.5 text-[10.5px] leading-tight" style={{ color: t.palette.ink, opacity: 0.65 }}>{t.tagline}</p>
+                <TemplatePreview templateId={t.id} className="mb-2 w-full" />
+                <p className="px-0.5 text-[13px] font-bold" style={{ color: t.palette.ink }}>{t.name}</p>
+                <p className="mt-0.5 px-0.5 text-[10.5px] leading-tight" style={{ color: t.palette.ink, opacity: 0.65 }}>{t.tagline}</p>
                 {active && (
                   <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--pp-petal-deep)] text-[10px] font-bold text-white">✓</span>
                 )}

@@ -68,3 +68,34 @@ export const DEMO_ENTRIES: DemoEntry[] = [
     templateId: 'adaptive-diary',
   },
 ];
+
+/** ⚠️ TEMPORARY fixture — demo trash items for the Trash screen preview. */
+export interface DemoTrashItem extends DemoEntry {
+  deletedLabel: string;
+  daysLeft: number;
+}
+
+export const DEMO_TRASH: DemoTrashItem[] = [
+  {
+    id: 'trash-1',
+    title: 'Rough draft — job worry',
+    preview: 'Spilled everything out about the interview and then deleted the whole thing...',
+    dateLabel: 'Dec 5',
+    createdLocalDate: '2026-12-05',
+    mood: 'anxious',
+    templateId: 'cozy-cafe',
+    deletedLabel: 'Deleted 3 days ago',
+    daysLeft: 27,
+  },
+  {
+    id: 'trash-2',
+    title: 'Old grocery list',
+    preview: 'Eggs, milk, that weird cheese. A whole entry for a grocery list, apparently.',
+    dateLabel: 'Nov 30',
+    createdLocalDate: '2026-11-30',
+    mood: 'calm',
+    templateId: 'adaptive-diary',
+    deletedLabel: 'Deleted 12 days ago',
+    daysLeft: 18,
+  },
+];

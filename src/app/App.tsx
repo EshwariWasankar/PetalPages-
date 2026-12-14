@@ -1,13 +1,16 @@
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router';
 import { SplashScreen } from './screens/SplashScreen';
+import { OnboardingScreen } from './screens/OnboardingScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { EntrySetupScreen } from './screens/EntrySetupScreen';
-import { RecentEntriesScreen } from './screens/RecentEntriesScreen';
-import { DateSearchScreen } from './screens/DateSearchScreen';
-import { TemplateSelectionScreen } from './screens/TemplateSelectionScreen';
 import { WritingScreen } from './screens/WritingScreen';
 import { EntryViewScreen } from './screens/EntryViewScreen';
+import { ArchiveScreen } from './screens/ArchiveScreen';
+import { CalendarScreen } from './screens/CalendarScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { ReflectionsScreen } from './screens/ReflectionsScreen';
+import { TrashScreen } from './screens/TrashScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
 
 export default function App() {
@@ -16,24 +19,27 @@ export default function App() {
       <div className="pp-app">
         <Routes>
           <Route path="/" element={<SplashScreen />} />
-          <Route path="/onboarding" element={<Navigate to="/home" replace />} />
+          <Route path="/onboarding" element={<OnboardingScreen />} />
           <Route path="/home" element={<WelcomeScreen />} />
           <Route path="/new" element={<EntrySetupScreen />} />
           <Route path="/write" element={<WritingScreen />} />
           <Route path="/write/:entryId" element={<WritingScreen />} />
           <Route path="/entry/:entryId" element={<EntryViewScreen />} />
 
-          {/* Canonical routes — secondary screens are transitional prototype
-              versions until their Phase 1+ redesigns land. */}
-          <Route path="/archive" element={<RecentEntriesScreen />} />
-          <Route path="/calendar" element={<DateSearchScreen />} />
-          <Route path="/profile" element={<SettingsScreen />} />
+          {/* Primary destinations */}
+          <Route path="/archive" element={<ArchiveScreen />} />
+          <Route path="/calendar" element={<CalendarScreen />} />
+          <Route path="/profile" element={<ProfileScreen />} />
 
-          {/* Legacy prototype routes kept reachable during transition */}
-          <Route path="/recent" element={<RecentEntriesScreen />} />
-          <Route path="/date-search" element={<DateSearchScreen />} />
-          <Route path="/template-selection" element={<TemplateSelectionScreen />} />
+          {/* Secondary screens */}
           <Route path="/settings" element={<SettingsScreen />} />
+          <Route path="/reflections" element={<ReflectionsScreen />} />
+          <Route path="/trash" element={<TrashScreen />} />
+
+          {/* Legacy prototype routes redirect to canonical screens */}
+          <Route path="/recent" element={<Navigate to="/archive" replace />} />
+          <Route path="/date-search" element={<Navigate to="/calendar" replace />} />
+          <Route path="/template-selection" element={<Navigate to="/new" replace />} />
 
           <Route path="*" element={<NotFoundScreen />} />
         </Routes>

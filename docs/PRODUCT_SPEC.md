@@ -914,3 +914,15 @@ If blocked, explain what is required from the owner. Do not conceal incomplete f
 - Follow the D-drive storage policy throughout.
 - Do not begin implementing all phases; execute only the authorized phase, report, and wait.
 - The primary purpose remains: a beautiful, private, comforting diary where users write freely, personalize surroundings, listen to calming music, and experience the quiet presence of an emotionally intelligent companion. The diary comes first — AI, mascot, music, animations, decorations enhance; they do not dominate.
+
+---
+
+## ADDENDUM — PHASE 1 APPROVED VISUAL REFINEMENTS (owner-approved)
+
+The following refinements were mandated at the Phase 1 visual-approval gate and are now part of the approved visual direction:
+
+1. **Peek variants are distinct compositions, not one positioning rule.** `welcome-peeking` overlaps the greeting card's top edge; `side-peeking` hugs a panel's left edge with the character centered on the boundary and the body occluded by the opaque surface; regular expressions live in a dedicated companion area.
+2. **Writing companion size:** ~85–110 CSS px of visible artwork on a 390px viewport — implemented at ~90px visible, clearly readable while remaining secondary to the page.
+3. **Template identity:** each environment is a composed scene — original pixel-art SVG sprites (consistent pixel scale/palette), theme-specific stationery (washi, gingham, lace), corner compositions on both backdrop and paper surface, and per-template ambient animation. No remote assets; sprites are original hand-authored art.
+4. **Template previews** must render the real environment (palette + decorations), not flat swatches.
+5. **All app surfaces** use the stationery design system; prototype/Figma styling is fully removed from reachable screens. Later-phase functionality is represented by honest UI states (toggles, sheets, "planned" markers), never faked as operational.
