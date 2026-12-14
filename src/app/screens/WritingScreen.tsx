@@ -663,7 +663,7 @@ export function WritingScreen() {
 
         {/* ── Control dock (stays above keyboard) ─────────── */}
         <div className="relative z-20 mx-auto w-full max-w-2xl px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1">
-          <div className="mx-auto flex max-w-md items-center gap-2 overflow-x-auto rounded-[22px] border border-[var(--pp-line)] bg-[var(--pp-surface)]/95 px-2.5 py-2 shadow-[var(--pp-shadow-md)] backdrop-blur-md pp-no-scrollbar">
+          <div className="mx-auto flex max-w-md flex-wrap items-center justify-center gap-1.5 rounded-[22px] border border-[var(--pp-line)] bg-[var(--pp-surface)]/95 px-2.5 py-2 shadow-[var(--pp-shadow-md)] backdrop-blur-md">
             <DockButton
               icon={<Palette className="h-4 w-4" />}
               label={template.name}

@@ -18,7 +18,7 @@ const ITEMS: NavItem[] = [
   {
     label: 'Home',
     path: '/home',
-    icon: (a) => <Home width={22} height={22} fill={a ? 'var(--pp-petal-deep)' : 'none'} color={a ? 'var(--pp-petal-deep)' : 'var(--pp-ink-soft)'} />,
+    icon: (a) => <Home width={22} height={22} color={a ? 'var(--pp-petal-deep)' : 'var(--pp-ink-soft)'} />,
   },
   {
     label: 'Archive',
