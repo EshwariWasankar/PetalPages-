@@ -3,8 +3,10 @@ import { useNavigate, useParams } from 'react-router';
 import { Heart, Pencil, Trash } from 'pixelarticons/react';
 import { Mascot } from '../../components/mascot/Mascot';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { SheetDecor } from '../../components/templates/PaperDecor';
+
 import { ScreenHeader } from '../../components/ui/primitives';
-import { TemplateBackdrop, PaperSurface, resolvePalette } from '../../components/templates/TemplateBackdrop';
+import { TemplateBackdrop, NotebookPaper, resolvePalette } from '../../components/templates/TemplateBackdrop';
 import { templateById } from '../../domain/constants/templates';
 import { writingFontById } from '../../domain/constants/fonts';
 import { DEMO_ENTRIES } from '../fixtures/demoEntries';
@@ -62,7 +64,7 @@ export function EntryViewScreen() {
           />
 
           {/* entry paper */}
-          <PaperSurface palette={palette} lined texture motif={template.decor} className="flex-1 overflow-y-auto">
+          <NotebookPaper templateId={entry.templateId} lined texture surfaceClassName="flex-1 overflow-y-auto" className="flex min-h-0 flex-1 flex-col">
             <div className="px-5 py-5" style={{ fontFamily: font.cssFamily, color: palette.ink }}>
               <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: palette.accent }}>
                 {template.name}
@@ -77,7 +79,7 @@ export function EntryViewScreen() {
                 </span>
               </p>
             </div>
-          </PaperSurface>
+          </NotebookPaper>
 
           {/* meta + actions */}
           <div className="mt-4 flex items-center justify-between gap-2">
@@ -109,7 +111,7 @@ export function EntryViewScreen() {
         </div>
       </TemplateBackdrop>
 
-      <BottomSheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this page?">
+      <BottomSheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this page?" decor={<SheetDecor variant="entry" />}>
         <p className="px-1 pb-4 text-[13.5px] leading-relaxed text-[var(--pp-ink-soft)]">
           In the finished app, deleted pages rest in Trash for 30 days before
           being removed forever. For now this is only a preview.

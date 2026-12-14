@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ArrowLeft, ChevronRight, Music, Palette, Type } from 'lucide-react';
-import { Mascot } from '../../components/mascot/Mascot';
+import sidePeekingTight from '../../assets/mascot/side-peeking-tight.webp';
 import { PetalButton, DecoLabel } from '../../components/ui/PetalButton';
 import { BottomSheet, SheetOption } from '../../components/ui/BottomSheet';
+import { SheetDecor } from '../../components/templates/PaperDecor';
+
 import { BlossomSprig, DecoLayer, Petal } from '../../components/decorations/Decorations';
 import { TemplateBackdrop } from '../../components/templates/TemplateBackdrop';
 import { TemplatePreview } from '../../components/templates/TemplatePreview';
+import { PxBlossom5, PxCoffee, PxCloud2, PxPressedFlower, PxStar4, PxPencil } from '../../components/templates/pixel';
 import { WRITING_FONTS, type WritingFontId } from '../../domain/constants/fonts';
 import { SOUNDSCAPES } from '../../domain/constants/soundscapes';
 import { MY_COLOR_SWATCHES, TEMPLATE_LIST, type TemplateId } from '../../domain/constants/templates';
@@ -43,7 +46,7 @@ export function EntrySetupScreen() {
 
   return (
     <div className="pp-screen">
-      <TemplateBackdrop templateId={templateId} decor={false} className="flex flex-col">
+      <TemplateBackdrop templateId={templateId} decor className="flex flex-col">
         <DecoLayer>
           <div className="absolute -right-10 top-16 opacity-40"><Petal size={18} color={template.palette.accent} /></div>
           <div className="absolute left-6 bottom-24 opacity-30"><Petal size={12} color={template.palette.accent} /></div>
@@ -66,12 +69,27 @@ export function EntrySetupScreen() {
 
         {/* setup card — mascot peeks around the left edge; extra left gutter keeps it on-screen */}
         <div className="relative z-10 mx-auto mt-4 w-full max-w-md flex-1 overflow-x-clip px-4">
-          <div className="relative ml-8 w-[calc(100%-2rem)] sm:ml-10 sm:w-[calc(100%-2.5rem)]">
-            <div className="absolute top-2 z-0" style={{ left: -80 }} aria-hidden="true">
-              <Mascot expression="side-peeking" size="xl" hideBubble />
-            </div>
+          <div className="relative ml-20 w-[calc(100%-5rem)]">
+            {/* mascot stands fully visible beside the card's bottom-left edge;
+                tight-cropped art ~1/3 of card height, feet at card bottom */}
+            <img
+              src={sidePeekingTight}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="absolute bottom-0 z-30 object-contain"
+              style={{ left: -100, height: 140, width: 'auto' }}
+            />
             <div className="relative z-10 rounded-[var(--pp-radius-xl)] border border-[var(--pp-line)] bg-[var(--pp-surface)] p-4 shadow-[var(--pp-shadow-md)]">
-            <DecoLabel className="mb-2 block">Writing environment</DecoLabel>
+            {/* small theme motif pinned inside the card's top-right corner */}
+            <div className="absolute right-3 top-3 opacity-70">
+              {template.decor === 'petals' && <PxBlossom5 px={1.6} />}
+              {template.decor === 'cafe' && <PxCoffee px={1.5} />}
+              {template.decor === 'clouds' && <PxCloud2 px={1.5} />}
+              {template.decor === 'vintage' && <PxPressedFlower px={1.6} />}
+              {template.decor === 'minimal' && <PxStar4 px={1.5} />}
+            </div>
+            <DecoLabel className="mb-2 block pr-8">Writing environment</DecoLabel>
 
             {/* environment picker */}
             <button
@@ -130,6 +148,9 @@ export function EntrySetupScreen() {
             </div>
           </div>
 
+          {/* stationery accents beside the card */}
+          <div className="pointer-events-none absolute right-2 top-2 opacity-60"><PxPencil px={1.8} /></div>
+          <div className="pointer-events-none absolute bottom-16 right-4 opacity-50"><PxStar4 px={1.6} /></div>
           <div className="mt-4 flex justify-center opacity-60">
             <BlossomSprig size={44} color={template.palette.accent} />
           </div>
@@ -137,7 +158,7 @@ export function EntrySetupScreen() {
       </TemplateBackdrop>
 
       {/* sheets */}
-      <BottomSheet open={sheet === 'template'} onClose={() => setSheet(null)} title="Writing environment">
+      <BottomSheet open={sheet === 'template'} onClose={() => setSheet(null)} title="Writing environment" decor={<SheetDecor variant="template" />}>
         <div className="grid grid-cols-2 gap-2.5 pb-2">
           {TEMPLATE_LIST.map((t) => {
             const active = templateId === t.id;
@@ -160,7 +181,7 @@ export function EntrySetupScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'font'} onClose={() => setSheet(null)} title="Writing font">
+      <BottomSheet open={sheet === 'font'} onClose={() => setSheet(null)} title="Writing font" decor={<SheetDecor variant="font" />}>
         <div className="space-y-2 pb-2">
           {WRITING_FONTS.map((f) => (
             <SheetOption
@@ -179,7 +200,7 @@ export function EntrySetupScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Journal soundscape">
+      <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Journal soundscape" decor={<SheetDecor variant="sound" />}>
         <div className="space-y-2 pb-2">
           {SOUNDSCAPES.map((s) => (
             <SheetOption
@@ -193,7 +214,7 @@ export function EntrySetupScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'color'} onClose={() => setSheet(null)} title="My color">
+      <BottomSheet open={sheet === 'color'} onClose={() => setSheet(null)} title="My color" decor={<SheetDecor variant="color" />}>
         <div className="grid grid-cols-5 gap-2.5 pb-3">
           {MY_COLOR_SWATCHES.map((c) => (
             <button

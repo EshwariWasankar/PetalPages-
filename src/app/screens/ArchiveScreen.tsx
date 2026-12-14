@@ -5,6 +5,7 @@ import { BottomNav } from '../../components/navigation/BottomNav';
 import { EntryCard } from '../../components/diary/EntryCard';
 import { Mascot } from '../../components/mascot/Mascot';
 import { FilterChip, ScreenHeader } from '../../components/ui/primitives';
+import { PxBook, PxNotebook, PxStar4 } from '../../components/templates/pixel';
 import { TEMPLATE_LIST } from '../../domain/constants/templates';
 import { DEMO_ENTRIES } from '../fixtures/demoEntries';
 
@@ -51,6 +52,9 @@ export function ArchiveScreen() {
         style={{ background: 'linear-gradient(180deg, #fdf0f4 0%, var(--pp-cream) 40%)' }}
       />
       <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-4">
+        <div className="pointer-events-none absolute right-3 top-[74px] opacity-55"><PxBook px={2} /></div>
+        <div className="pointer-events-none absolute right-14 top-[150px] opacity-45"><PxNotebook px={1.6} /></div>
+        <div className="pointer-events-none absolute left-2 top-[210px] opacity-40"><PxStar4 px={1.5} /></div>
         <ScreenHeader
           eyebrow="Your diary"
           title="Archive"

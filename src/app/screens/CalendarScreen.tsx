@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { BottomNav } from '../../components/navigation/BottomNav';
 import { EntryCard } from '../../components/diary/EntryCard';
 import { ScreenHeader } from '../../components/ui/primitives';
+import { PxCalendar, PxFlower, PxStar4 } from '../../components/templates/pixel';
 import { DEMO_ENTRIES } from '../fixtures/demoEntries';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -53,6 +54,9 @@ export function CalendarScreen() {
       />
       <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-4">
         <ScreenHeader eyebrow="Find a page" title="Calendar" onBack={() => navigate(-1)} />
+        <div className="pointer-events-none absolute right-3 top-[118px] opacity-55"><PxCalendar px={1.9} /></div>
+        <div className="pointer-events-none absolute left-2 top-[190px] opacity-50"><PxFlower px={1.7} /></div>
+        <div className="pointer-events-none absolute right-8 top-[240px] opacity-45"><PxStar4 px={1.5} /></div>
 
         {/* month card */}
         <div className="rounded-[var(--pp-radius-lg)] border border-[var(--pp-line)] bg-[var(--pp-surface)] p-4 shadow-[var(--pp-shadow-md)]">

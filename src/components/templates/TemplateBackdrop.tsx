@@ -3,6 +3,7 @@ import beigePaperUrl from '../../assets/textures/beige-paper.png';
 import type { TemplateId, WritingTemplate } from '../../domain/constants/templates';
 import { templateById } from '../../domain/constants/templates';
 import { DecoLayer, LaceStrip, Petal, WashiTape, BlossomSprig, PixelFlower } from '../decorations/Decorations';
+import { PaperDecorInside, PaperEdgeDecor } from './PaperDecor';
 import {
   PxBlossom, PxButterfly, PxLeaf, PxCoffee, PxSteam, PxCroissant, PxCookie,
   PxBean, PxPot, PxCloud, PxMoon, PxStar, PxSparkle, PxEnvelope, PxSeal,
@@ -344,59 +345,6 @@ export function TemplateBackdrop({
   );
 }
 
-/** Small motif accents pinned to the paper's corners — keeps each template's
- *  identity visible even where the writing surface covers the backdrop. */
-function PaperMotif({ motif }: { motif: WritingTemplate['decor'] }) {
-  const base = 'pointer-events-none absolute opacity-60';
-  switch (motif) {
-    case 'petals':
-      return (
-        <>
-          <PxBlossom small px={1.6} className={`${base} left-1 top-1`} />
-          <PxBlossom small px={1.6} className={`${base} right-1 top-1`} style={{ transform: 'scaleX(-1)' }} />
-          <PxLeaf px={1.4} className={`${base} bottom-1 left-1 opacity-50`} />
-        </>
-      );
-    case 'cafe':
-      return (
-        <>
-          <PxBean px={1.8} className={`${base} left-1 top-2`} style={{ transform: 'rotate(-20deg)' }} />
-          <PxCookie px={1.4} className={`${base} right-1 bottom-2`} />
-          <div
-            className={`${base} top-0.5 left-1/2 h-2.5 w-16 -translate-x-1/2 rounded-sm`}
-            style={{
-              opacity: 0.4,
-              background: `repeating-linear-gradient(0deg, var(--tpl-cafe-accent) 0 3px, transparent 3px 6px), repeating-linear-gradient(90deg, var(--tpl-cafe-accent) 0 3px, transparent 3px 6px)`,
-            }}
-          />
-        </>
-      );
-    case 'clouds':
-      return (
-        <>
-          <PxCloud px={1.4} className={`${base} left-1 top-1.5`} />
-          <PxStar px={1.6} className={`${base} right-1 top-0.5`} />
-          <PxSparkle px={1.6} className={`${base} bottom-1 right-3 opacity-70`} />
-        </>
-      );
-    case 'vintage':
-      return (
-        <>
-          <PxPressedFlower px={1.6} className={`${base} left-1 top-1`} />
-          <PxPressedFlower px={1.4} className={`${base} right-1 top-0.5`} style={{ transform: 'scaleX(-1)' }} />
-          <PxBow px={1.4} className={`${base} bottom-1 left-0.5 opacity-50`} />
-        </>
-      );
-    default:
-      return (
-        <>
-          <PxSparkle px={1.8} className={`${base} right-1 top-2`} />
-          <PxBlossom small px={1.4} className={`${base} left-1 bottom-2 opacity-50`} />
-        </>
-      );
-  }
-}
-
 /** Paper surface used for the editor card and entry previews. */
 export function PaperSurface({
   palette,
@@ -404,14 +352,17 @@ export function PaperSurface({
   children,
   lined = false,
   texture = false,
-  motif,
+  decor,
+  compact = false,
 }: {
   palette: ReturnType<typeof resolvePalette>;
   className?: string;
   children?: ReactNode;
   lined?: boolean;
   texture?: boolean;
-  motif?: WritingTemplate['decor'];
+  /** On-paper margin/corner decoration set (see PaperDecor.tsx) */
+  decor?: WritingTemplate['decor'];
+  compact?: boolean;
 }) {
   return (
     <div
@@ -432,8 +383,52 @@ export function PaperSurface({
         />
       )}
       {lined && <div className="pp-lines pointer-events-none absolute inset-0 opacity-60" />}
-      {motif && <PaperMotif motif={motif} />}
+      {decor && <PaperDecorInside decor={decor} compact={compact} />}
       <div className="relative">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * NotebookPaper — PaperSurface plus its boundary-overlapping edge stickers.
+ * Drop-in replacement for bare PaperSurface where full decoration is wanted.
+ */
+export function NotebookPaper({
+  templateId,
+  palette: paletteOverride,
+  lined = true,
+  texture = true,
+  compact = false,
+  edge = true,
+  className = '',
+  surfaceClassName = '',
+  children,
+}: {
+  templateId: TemplateId;
+  palette?: PaletteOverride;
+  lined?: boolean;
+  texture?: boolean;
+  compact?: boolean;
+  edge?: boolean;
+  className?: string;
+  surfaceClassName?: string;
+  children?: ReactNode;
+}) {
+  const template = templateById(templateId);
+  const palette = resolvePalette(template, paletteOverride);
+  return (
+    <div className={`relative ${className}`}>
+      <PaperSurface
+        palette={palette}
+        lined={lined}
+        texture={texture}
+        decor={template.decor}
+        compact={compact}
+        className={surfaceClassName}
+      >
+        {children}
+      </PaperSurface>
+      {edge && <PaperEdgeDecor decor={template.decor} accent={palette.accent} compact={compact} />}
     </div>
   );
 }

@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Reload, Trash } from 'pixelarticons/react';
 import { Mascot } from '../../components/mascot/Mascot';
+import { PxWastebasket, PxPaperclip } from '../../components/templates/pixel';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { SheetDecor } from '../../components/templates/PaperDecor';
+
 import { ScreenHeader } from '../../components/ui/primitives';
 import { DEMO_TRASH, type DemoTrashItem } from '../fixtures/demoEntries';
 
@@ -44,6 +47,7 @@ export function TrashScreen() {
           </div>
         )}
 
+        <div className="pointer-events-none absolute right-3 top-[118px] opacity-50"><PxPaperclip px={1.8} style={{ transform: 'rotate(-30deg)' }} /></div>
         <p className="mb-4 px-1 text-[12.5px] leading-relaxed text-[var(--pp-ink-faint)]">
           Deleted pages stay here for 30 days — restore them anytime, or
           remove them forever.
@@ -52,7 +56,10 @@ export function TrashScreen() {
         <div className="flex-1 space-y-2.5 overflow-y-auto pb-2">
           {items.length === 0 ? (
             <div className="flex flex-col items-center rounded-[var(--pp-radius-lg)] border border-dashed border-[var(--pp-line-strong)] bg-[var(--pp-surface)]/70 px-6 py-14 text-center">
-              <Mascot expression="sleepy" size="md" hideBubble />
+              <div className="flex items-end gap-2">
+                <PxWastebasket px={2.6} />
+                <Mascot expression="sleepy" size="md" hideBubble />
+              </div>
               <p className="mt-3 text-[15px] font-bold text-[var(--pp-ink)]">Trash is empty</p>
               <p className="mt-1 text-[13px] text-[var(--pp-ink-faint)]">Deleted pages will rest here for 30 days.</p>
             </div>
@@ -91,7 +98,7 @@ export function TrashScreen() {
         </div>
       </div>
 
-      <BottomSheet open={!!pendingForever} onClose={() => setPendingForever(null)} title="Delete forever?">
+      <BottomSheet open={!!pendingForever} onClose={() => setPendingForever(null)} title="Delete forever?" decor={<SheetDecor variant="trash" />}>
         <p className="px-1 pb-4 text-[13.5px] leading-relaxed text-[var(--pp-ink-soft)]">
           “{pendingForever?.title}” will be permanently removed. This cannot
           be undone — even after the 30-day window.

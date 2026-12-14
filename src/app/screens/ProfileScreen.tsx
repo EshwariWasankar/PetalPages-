@@ -6,6 +6,7 @@ import {
 import { BottomNav } from '../../components/navigation/BottomNav';
 import { Mascot } from '../../components/mascot/Mascot';
 import { ScreenHeader, SettingsGroup, SettingsRow } from '../../components/ui/primitives';
+import { PxHeart, PxRibbon, PxFlower } from '../../components/templates/pixel';
 import { DEMO_ENTRIES } from '../fixtures/demoEntries';
 
 /**
@@ -27,12 +28,15 @@ export function ProfileScreen() {
         <ScreenHeader eyebrow="My Space" title="Your diary" onBack={() => navigate('/home')} />
 
         {/* identity card */}
+        <div className="pointer-events-none absolute right-3 top-[120px] opacity-55"><PxRibbon px={1.9} /></div>
+        <div className="pointer-events-none absolute left-2 top-[180px] opacity-45"><PxFlower px={1.6} /></div>
         <div className="relative mt-1 flex items-center gap-4 rounded-[var(--pp-radius-xl)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-5 py-5 shadow-[var(--pp-shadow-md)]">
           <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[var(--pp-petal-soft)] bg-[var(--pp-petal-soft)]">
             <Mascot expression="happy" size="sm" hideBubble />
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-[18px] font-bold text-[var(--pp-ink)]">You</h2>
+            <PxHeart px={1.4} className="absolute right-4 top-4 opacity-60" />
             <p className="text-[12.5px] text-[var(--pp-ink-faint)]"> journaling since today</p>
             <div className="mt-1.5 flex gap-2">
               <span className="rounded-full bg-[var(--pp-petal-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--pp-petal-deep)]">

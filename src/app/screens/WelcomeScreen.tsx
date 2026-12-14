@@ -6,6 +6,7 @@ import { BottomNav } from '../../components/navigation/BottomNav';
 import { PetalButton, DecoLabel } from '../../components/ui/PetalButton';
 import { EntryCard } from '../../components/diary/EntryCard';
 import { DecoLayer, Petal, Sparkle, BlossomSprig } from '../../components/decorations/Decorations';
+import { PxBlossom5, PxHeart, PxOpenBook, PxStar4 } from '../../components/templates/pixel';
 import { DEMO_ENTRIES } from '../fixtures/demoEntries';
 
 /** Rotating gentle greetings — local metadata only, no LLM calls (spec §19). */
@@ -83,7 +84,7 @@ export function WelcomeScreen() {
         {/* ── Greeting card with peeking mascot ─────────────── */}
         <section className="relative mt-20">
           {/* mascot peeks over the card's top edge — bottom ~1/3 tucks behind it */}
-          <div className="absolute -top-[74px] left-1/2 z-20 -translate-x-1/2">
+          <div className="absolute -top-[90px] left-1/2 z-20 -translate-x-1/2">
             <Mascot expression="welcome-peeking" variant="peek" size="lg" hideBubble />
           </div>
 
@@ -97,6 +98,10 @@ export function WelcomeScreen() {
             {/* washi tape accents */}
             <div className="absolute -top-2.5 left-8 h-5 w-16 -rotate-6 rounded-sm bg-[rgba(255,181,197,0.45)] shadow-sm" />
             <div className="absolute -top-2 left-32 h-5 w-12 rotate-3 rounded-sm bg-[rgba(211,164,81,0.35)] shadow-sm" />
+            {/* pixel stationery corners */}
+            <PxBlossom5 px={2} className="absolute right-4 top-4 opacity-85" />
+            <PxHeart px={1.8} className="absolute left-4 top-[38%] opacity-70" />
+            <PxStar4 px={1.5} className="absolute bottom-5 right-6 opacity-60" />
 
             <DecoLabel>{dateLabel}</DecoLabel>
             <h1 className="mt-2 text-[26px] font-bold leading-tight text-[var(--pp-ink)]">
@@ -141,10 +146,11 @@ export function WelcomeScreen() {
         {/* ── Recent entries ────────────────────────────────── */}
         <section className="mt-6 flex-1">
           <div className="mb-3 flex items-end justify-between">
-            <div>
+            <div className="flex items-center gap-1.5">
               <DecoLabel>Recent</DecoLabel>
-              <h2 className="text-[17px] font-bold text-[var(--pp-ink)]">Your latest pages</h2>
+              <PxOpenBook px={1.5} className="opacity-60" />
             </div>
+            <h2 className="text-[17px] font-bold text-[var(--pp-ink)]">Your latest pages</h2>
             <button
               onClick={() => navigate('/archive')}
               className="pb-0.5 text-[12.5px] font-bold text-[var(--pp-petal-deep)] underline-offset-2 hover:underline"

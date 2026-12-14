@@ -4,6 +4,7 @@ import { Chart, Heart, Notebook, Star } from 'pixelarticons/react';
 import { BottomNav } from '../../components/navigation/BottomNav';
 import { Mascot } from '../../components/mascot/Mascot';
 import { ScreenHeader, SettingsGroup } from '../../components/ui/primitives';
+import { PxCloud2, PxStar4, PxFlower } from '../../components/templates/pixel';
 import { TEMPLATE_LIST, templateById } from '../../domain/constants/templates';
 import { DEMO_ENTRIES } from '../fixtures/demoEntries';
 
@@ -36,6 +37,9 @@ export function ReflectionsScreen() {
       />
       <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-4">
         <ScreenHeader eyebrow="Look back" title="Reflections" onBack={() => navigate(-1)} />
+        <div className="pointer-events-none absolute right-3 top-[118px] opacity-60"><PxCloud2 px={2} /></div>
+        <div className="pointer-events-none absolute left-3 top-[190px] opacity-50"><PxStar4 px={1.6} /></div>
+        <div className="pointer-events-none absolute right-10 top-[230px] opacity-45"><PxFlower px={1.5} /></div>
 
         <div className="flex-1 overflow-y-auto pb-2">
           {/* gentle note */}

@@ -114,9 +114,9 @@ export function Mascot({
           style={{
             bottom: '100%',
             left: '50%',
-            transform: 'translateX(-50%) translateY(-6px)',
-            maxWidth: 180,
-            marginBottom: 4,
+            transform: 'translateX(-50%) translateY(-5px)',
+            maxWidth: 210,
+            marginBottom: 2,
           }}
         >
           <div className="rounded-2xl border border-[var(--pp-line)] bg-[var(--pp-surface)] px-3 py-2 shadow-[var(--pp-shadow-md)]">

@@ -5,7 +5,10 @@ import {
   Music, Sparkles, Trash, User,
 } from 'pixelarticons/react';
 import { ScreenHeader, SettingsGroup, SettingsRow, Toggle } from '../../components/ui/primitives';
+import { PxPencil, PxSparkle } from '../../components/templates/pixel';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { SheetDecor } from '../../components/templates/PaperDecor';
+
 import { WRITING_FONTS } from '../../domain/constants/fonts';
 import { SOUNDSCAPES } from '../../domain/constants/soundscapes';
 import { TEMPLATE_LIST } from '../../domain/constants/templates';
@@ -45,6 +48,8 @@ export function SettingsScreen() {
       />
       <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-6">
         <ScreenHeader eyebrow="Preferences" title="Settings" onBack={() => navigate(-1)} />
+        <div className="pointer-events-none absolute right-3 top-[118px] opacity-50"><PxPencil px={1.9} /></div>
+        <div className="pointer-events-none absolute left-3 top-[200px] opacity-40"><PxSparkle px={1.5} /></div>
 
         <div className="flex-1 overflow-y-auto pb-2">
           {/* Writing defaults */}
@@ -197,7 +202,7 @@ export function SettingsScreen() {
       </div>
 
       {/* ── explanatory sheets (honest about later phases) ── */}
-      <BottomSheet open={sheet === 'sync'} onClose={() => setSheet(null)} title="Cloud sync">
+      <BottomSheet open={sheet === 'sync'} onClose={() => setSheet(null)} title="Cloud sync" decor={<SheetDecor variant="settings" />}>
         <p className="px-1 pb-4 text-[13.5px] leading-relaxed text-[var(--pp-ink-soft)]">
           Optional end-to-end encrypted sync arrives in a later phase.
           Until then everything lives only on this device — no account,
@@ -208,7 +213,7 @@ export function SettingsScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'export'} onClose={() => setSheet(null)} title="Export & backup">
+      <BottomSheet open={sheet === 'export'} onClose={() => setSheet(null)} title="Export & backup" decor={<SheetDecor variant="stationery" />}>
         <p className="px-1 pb-4 text-[13.5px] leading-relaxed text-[var(--pp-ink-soft)]">
           Export to PDF/JSON and automatic local backups are planned for a
           later phase. Your entries will always remain exportable — that's
@@ -228,7 +233,7 @@ export function SettingsScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'presets'} onClose={() => setSheet(null)} title="Custom presets">
+      <BottomSheet open={sheet === 'presets'} onClose={() => setSheet(null)} title="Custom presets" decor={<SheetDecor variant="stationery" />}>
         <p className="px-1 pb-3 text-[13px] leading-relaxed text-[var(--pp-ink-faint)]">
           Save any combination of environment, font, color and decorations as
           a one-tap preset. Presets arrive with template editing.
@@ -244,7 +249,7 @@ export function SettingsScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'font'} onClose={() => setSheet(null)} title="Default writing font">
+      <BottomSheet open={sheet === 'font'} onClose={() => setSheet(null)} title="Default writing font" decor={<SheetDecor variant="font" />}>
         <div className="space-y-2 pb-2">
           {WRITING_FONTS.map((f) => (
             <button
@@ -264,7 +269,7 @@ export function SettingsScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Default soundscape">
+      <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Default soundscape" decor={<SheetDecor variant="sound" />}>
         <div className="space-y-2 pb-2">
           {SOUNDSCAPES.map((s) => (
             <button
@@ -281,7 +286,7 @@ export function SettingsScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'privacy'} onClose={() => setSheet(null)} title="Privacy promise">
+      <BottomSheet open={sheet === 'privacy'} onClose={() => setSheet(null)} title="Privacy promise" decor={<SheetDecor variant="settings" />}>
         <div className="space-y-2.5 px-1 pb-2 text-[13.5px] leading-relaxed text-[var(--pp-ink-soft)]">
           <p><strong className="text-[var(--pp-ink)]">On this device.</strong> Entries, moods and drafts never leave your phone unless you explicitly export or sync them.</p>
           <p><strong className="text-[var(--pp-ink)]">Optional companion.</strong> AI features are off by default and only run with your consent.</p>

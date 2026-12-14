@@ -926,3 +926,17 @@ The following refinements were mandated at the Phase 1 visual-approval gate and 
 3. **Template identity:** each environment is a composed scene — original pixel-art SVG sprites (consistent pixel scale/palette), theme-specific stationery (washi, gingham, lace), corner compositions on both backdrop and paper surface, and per-template ambient animation. No remote assets; sprites are original hand-authored art.
 4. **Template previews** must render the real environment (palette + decorations), not flat swatches.
 5. **All app surfaces** use the stationery design system; prototype/Figma styling is fully removed from reachable screens. Later-phase functionality is represented by honest UI states (toggles, sheets, "planned" markers), never faked as operational.
+
+---
+
+## ADDENDUM — PHASE 1 FINAL VISUAL ENHANCEMENT (owner directive, implemented)
+
+Pixel artwork is now a first-class visual identity layer, not background garnish:
+
+1. **Decoration layering:** ambient backdrop → paper surface (texture, rules, margin motifs, bottom-corner sticker compositions) → boundary-overlapping edge stickers (`PaperEdgeDecor`) → content → mascot/dock. Decorations never cover editable text, are `pointer-events-none`/`aria-hidden`, and shrink gracefully on small screens.
+2. **Asset policy:** all pixel sprites are original hand-authored SVG in `components/templates/pixel.tsx` (~50 sprites). No third-party pixel packs were downloaded; licensing documented in `docs/ASSET_LICENSES.md`.
+3. **Per-template on-paper identity:** Sakura (blossom margins, branch corner, floral sticker, washi), Cozy Cafe (gingham margin, beans, steaming-cup corner, pastry accents), Cloud Journal (star/sparkle margins, sleepy-cloud corner, moon), Vintage Bloom (lace margin, botanical/envelope-seal-stamp corners), Adaptive/My Color (neutral stationery motifs harmonizing with the active palette).
+4. **Template previews** are dedicated illustrated mini-scenes, distinguishable without names.
+5. **Sheets/dialogs** carry `SheetDecor` vignettes matched to their purpose; destructive dialogs stay visually quiet.
+6. **Paper texture** covers the entire PaperSurface uniformly (editor-level patch removed); writing column caps at `max-w-2xl` centered on desktop.
+7. **Animation** stays gentle (petal drift, steam, cloud drift, twinkle, flutter) and is disabled globally under `prefers-reduced-motion`.

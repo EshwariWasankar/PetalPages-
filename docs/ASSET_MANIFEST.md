@@ -111,3 +111,14 @@ Note: JPEG decorations have no transparency — if used at runtime they need bac
 - `colour_pallette.png` filename misspelled in source — canonical internal name: `palette-reference`.
 - Soundscape filenames contain typos (`sounscape`, `sounscpres`, `soundscpe`) — resolved above; originals untouched.
 - Mascot PNGs total ~90 MB — optimization mandatory before bundling.
+
+---
+
+## Phase 1 additions — generated/bundled runtime assets
+
+| Asset | Path | Source | License | Usage |
+|---|---|---|---|---|
+| side-peeking-tight.webp | `src/assets/mascot/` | Derived from `side-peeking.webp` (alpha-bbox crop) | Third-party (see ASSET_LICENSES.md) | `/new` side-peek mascot (~1/3 card height) |
+| Pixel sprite library (~50 sprites) | `src/components/templates/pixel.tsx` | Original hand-authored SVG | Project-owned | Template paper/edge/sheet/preview/screen decorations |
+| On-paper decor system | `src/components/templates/PaperDecor.tsx` | Original compositions | Project-owned | `PaperDecorInside` (paper margins/corners), `PaperEdgeDecor` (boundary-overlap stickers), `SheetDecor` (bottom-sheet vignettes) |
+| Illustrated template previews | `src/components/templates/TemplatePreview.tsx` | Original compositions | Project-owned | Dedicated mini-scene per template in selector cards |

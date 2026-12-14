@@ -10,11 +10,14 @@ export function BottomSheet({
   open,
   onClose,
   title,
+  decor,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Optional decorative layer rendered on the sheet surface itself */
+  decor?: ReactNode;
   children: ReactNode;
 }) {
   const [mounted, setMounted] = useState(open);
@@ -55,8 +58,13 @@ export function BottomSheet({
         }`}
         style={{ maxHeight: '78dvh', display: 'flex', flexDirection: 'column' }}
       >
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[var(--pp-line-strong)]" />
-        <div className="mb-3 flex items-center justify-between">
+        {decor && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-t-[var(--pp-radius-xl)]" aria-hidden="true">
+            {decor}
+          </div>
+        )}
+        <div className="relative mx-auto mb-3 h-1.5 w-10 rounded-full bg-[var(--pp-line-strong)]" />
+        <div className="relative mb-3 flex items-center justify-between">
           <h3 className="text-[15px] font-bold text-[var(--pp-ink)]">{title}</h3>
           <button
             onClick={onClose}
@@ -66,7 +74,7 @@ export function BottomSheet({
             <ChevronDown className="h-5 w-5" />
           </button>
         </div>
-        <div className="overflow-y-auto overscroll-contain">{children}</div>
+        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>,
     document.body,

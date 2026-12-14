@@ -5,15 +5,16 @@ import {
   Redo2, Undo2, Type, Music, Palette,
 } from 'lucide-react';
 import { Mascot } from '../../components/mascot/Mascot';
-import { TemplateBackdrop, PaperSurface, resolvePalette, type PaletteOverride } from '../../components/templates/TemplateBackdrop';
+import { TemplateBackdrop, NotebookPaper, resolvePalette, type PaletteOverride } from '../../components/templates/TemplateBackdrop';
 import { TemplatePreview } from '../../components/templates/TemplatePreview';
 import { BottomSheet, SheetOption } from '../../components/ui/BottomSheet';
+import { SheetDecor } from '../../components/templates/PaperDecor';
+
 import { DecoLabel } from '../../components/ui/PetalButton';
 import { WRITING_FONTS, writingFontById, type WritingFontId } from '../../domain/constants/fonts';
 import { SOUNDSCAPES, soundscapeById } from '../../domain/constants/soundscapes';
 import { MY_COLOR_SWATCHES, TEMPLATE_LIST, templateById, type TemplateId } from '../../domain/constants/templates';
 import type { MascotExpression } from '../../domain/constants/emotions';
-import beigePaperUrl from '../../assets/textures/beige-paper.png';
 
 /** State passed from the /new preparation screen. */
 export interface WritingInitState {
@@ -130,8 +131,8 @@ export function WritingScreen() {
         </header>
 
         {/* ── Editor ──────────────────────────────────────── */}
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col px-4 pb-2">
-          <PaperSurface palette={palette} lined texture motif={template.decor} className="flex min-h-0 flex-1 flex-col">
+        <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-4 pb-2">
+          <NotebookPaper templateId={templateId} palette={paletteOverride} lined texture surfaceClassName="flex min-h-0 flex-1 flex-col" className="flex min-h-0 flex-1 flex-col">
             {/* title */}
             <input
               value={title}
@@ -151,14 +152,9 @@ export function WritingScreen() {
               style={{
                 fontFamily: font.cssFamily,
                 fontSize: `${fontSize}px`,
-                backgroundImage: `url(${beigePaperUrl})`,
-                backgroundRepeat: 'repeat',
-                backgroundSize: '160px 160px',
-                backgroundBlendMode: 'multiply',
-                opacity: 0.98,
               }}
             />
-          </PaperSurface>
+          </NotebookPaper>
 
           {/* formatting toolbar */}
           <div className="mt-2 flex items-center gap-1 overflow-x-auto rounded-full border border-[var(--pp-line)] bg-[var(--pp-surface)]/90 px-2 py-1.5 shadow-[var(--pp-shadow-sm)] pp-no-scrollbar">
@@ -197,16 +193,20 @@ export function WritingScreen() {
         </div>
 
         {/* ── Companion (~90px artwork, bubble only as a gentle idle hint) ── */}
-        <div className="pointer-events-none absolute bottom-28 right-3 z-30">
-          <Mascot
-            expression={mascotExpr}
-            size="lg"
-            message={hasTyped ? null : 'however today goes, it counts.'}
-          />
+        <div className="pointer-events-none absolute inset-x-0 bottom-28 z-30 mx-auto w-full max-w-2xl px-4">
+          <div className="relative">
+            <div className="absolute bottom-0 right-0">
+              <Mascot
+                expression={mascotExpr}
+                size="lg"
+                message={hasTyped ? null : 'however today goes, it counts.'}
+              />
+            </div>
+          </div>
         </div>
 
         {/* ── Control dock (stays above keyboard) ─────────── */}
-        <div className="relative z-20 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1">
+        <div className="relative z-20 mx-auto w-full max-w-2xl px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1">
           <div className="mx-auto flex max-w-md items-center gap-2 overflow-x-auto rounded-[22px] border border-[var(--pp-line)] bg-[var(--pp-surface)]/95 px-2.5 py-2 shadow-[var(--pp-shadow-md)] backdrop-blur-md pp-no-scrollbar">
             <DockButton
               icon={<Palette className="h-4 w-4" />}
@@ -239,7 +239,7 @@ export function WritingScreen() {
       </TemplateBackdrop>
 
       {/* ── Sheets ───────────────────────────────────────── */}
-      <BottomSheet open={sheet === 'template'} onClose={() => setSheet(null)} title="Writing environment">
+      <BottomSheet open={sheet === 'template'} onClose={() => setSheet(null)} title="Writing environment" decor={<SheetDecor variant="template" />}>
         <div className="grid grid-cols-2 gap-2.5 pb-2">
           {TEMPLATE_LIST.map((t) => {
             const active = templateId === t.id;
@@ -283,7 +283,7 @@ export function WritingScreen() {
         </label>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'font'} onClose={() => setSheet(null)} title="Writing font">
+      <BottomSheet open={sheet === 'font'} onClose={() => setSheet(null)} title="Writing font" decor={<SheetDecor variant="font" />}>
         <div className="space-y-2 pb-2">
           {WRITING_FONTS.map((f) => (
             <SheetOption
@@ -305,7 +305,7 @@ export function WritingScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Journal soundscape">
+      <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Journal soundscape" decor={<SheetDecor variant="sound" />}>
         <div className="space-y-2 pb-2">
           {recommended.length > 0 && (
             <DecoLabel className="px-1">Suggested for {template.name}</DecoLabel>
@@ -327,7 +327,7 @@ export function WritingScreen() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'color'} onClose={() => setSheet(null)} title="My color">
+      <BottomSheet open={sheet === 'color'} onClose={() => setSheet(null)} title="My color" decor={<SheetDecor variant="color" />}>
         <div className="grid grid-cols-5 gap-2.5 pb-3">
           {MY_COLOR_SWATCHES.map((c) => (
             <button
