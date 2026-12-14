@@ -5,18 +5,22 @@ import { Mascot } from '../../components/mascot/Mascot';
 import { PetalButton } from '../../components/ui/PetalButton';
 import { Toggle } from '../../components/ui/primitives';
 import { BlossomSprig, Petal } from '../../components/decorations/Decorations';
+import { useDiary } from '../state/DiaryContext';
 
 /**
- * First-run onboarding (visual + local state only).
- * AI-companion consent is presented honestly — the companion stays off
- * unless enabled, and no data leaves the device in Phase 1.
+ * First-run onboarding. The companion choice and completion flag persist
+ * to local settings; no data leaves the device.
  */
 export function OnboardingScreen() {
   const navigate = useNavigate();
+  const diary = useDiary();
   const [slide, setSlide] = useState(0);
   const [aiOptIn, setAiOptIn] = useState(false);
 
-  const finish = () => navigate('/home', { replace: true });
+  const finish = () => {
+    void diary.updateSettings({ onboardingComplete: true, companionEnabled: aiOptIn });
+    navigate('/home', { replace: true });
+  };
 
   return (
     <div className="pp-screen relative overflow-hidden">

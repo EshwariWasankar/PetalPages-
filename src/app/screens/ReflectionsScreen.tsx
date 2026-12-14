@@ -6,28 +6,29 @@ import { Mascot } from '../../components/mascot/Mascot';
 import { ScreenHeader, SettingsGroup } from '../../components/ui/primitives';
 import { PxCloud2, PxStar4, PxFlower } from '../../components/templates/pixel';
 import { TEMPLATE_LIST, templateById } from '../../domain/constants/templates';
-import { DEMO_ENTRIES } from '../fixtures/demoEntries';
+import { useDiary } from '../state/DiaryContext';
 
 /**
- * Reflections — gentle local stats computed from the diary.
- * Phase 1: aggregates the DEMO_ENTRIES fixture; real mood analysis
- * and LLM reflections arrive in Phase 5.
+ * Reflections — gentle local stats computed from real diary entries.
+ * Mood analysis and LLM reflections arrive in Phase 5; nothing here is judged.
  */
 export function ReflectionsScreen() {
   const navigate = useNavigate();
+  const diary = useDiary();
 
   const stats = useMemo(() => {
-    const total = DEMO_ENTRIES.length;
-    const favs = DEMO_ENTRIES.filter((e) => e.favorite).length;
+    const all = diary.entries;
+    const total = all.length;
+    const favs = all.filter((e) => e.isFavorite).length;
     const moods = new Map<string, number>();
-    DEMO_ENTRIES.forEach((e) => moods.set(e.mood, (moods.get(e.mood) ?? 0) + 1));
+    all.forEach((e) => { if (e.moodLabel) moods.set(e.moodLabel, (moods.get(e.moodLabel) ?? 0) + 1); });
     const topMood = [...moods.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     const byTemplate = TEMPLATE_LIST.map((t) => ({
       ...t,
-      count: DEMO_ENTRIES.filter((e) => e.templateId === t.id).length,
+      count: all.filter((e) => e.templateId === t.id).length,
     })).filter((t) => t.count > 0);
     return { total, favs, topMood, byTemplate };
-  }, []);
+  }, [diary.entries]);
 
   return (
     <div className="pp-screen">
@@ -69,7 +70,11 @@ export function ReflectionsScreen() {
 
           <SettingsGroup title="Pages by environment">
             <div className="space-y-2.5 rounded-[var(--pp-radius-lg)] border border-[var(--pp-line)] bg-[var(--pp-surface)] p-4 shadow-[var(--pp-shadow-sm)]">
-              {stats.byTemplate.map((t) => {
+              {stats.byTemplate.length === 0 ? (
+                <p className="py-3 text-center text-[12.5px] text-[var(--pp-ink-faint)]">
+                  No pages yet — reflections grow as you write.
+                </p>
+              ) : stats.byTemplate.map((t) => {
                 const pct = stats.total ? Math.round((t.count / stats.total) * 100) : 0;
                 return (
                   <div key={t.id}>
@@ -87,7 +92,7 @@ export function ReflectionsScreen() {
                 );
               })}
               <p className="pt-1 text-[11.5px] text-[var(--pp-ink-faint)]">
-                Based on {stats.total} sample {stats.total === 1 ? 'page' : 'pages'} — your real reflections will grow from here.
+                Based on {stats.total} {stats.total === 1 ? 'page' : 'pages'} on this device.
               </p>
             </div>
           </SettingsGroup>

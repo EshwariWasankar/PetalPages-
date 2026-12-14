@@ -12,33 +12,21 @@ import { SheetDecor } from '../../components/templates/PaperDecor';
 import { WRITING_FONTS } from '../../domain/constants/fonts';
 import { SOUNDSCAPES } from '../../domain/constants/soundscapes';
 import { TEMPLATE_LIST } from '../../domain/constants/templates';
+import { useDiary } from '../state/DiaryContext';
+import type { AppSettings } from '../../database/settingsStore';
 
 /**
- * Settings — full visual interface for every preference area.
- * Toggles work as local UI state for now; persistence, real audio,
- * sync and companion AI arrive in Phases 2–7. Rows that depend on
- * later phases open honest explanatory sheets instead of pretending.
+ * Settings — every preference persists to local storage (IndexedDB in
+ * dev, SQLite on device). Rows that depend on later phases (sync,
+ * export, presets, app lock) open honest explanatory sheets.
  */
 export function SettingsScreen() {
   const navigate = useNavigate();
-  const [sheet, setSheet] = useState<'sync' | 'export' | 'presets' | 'privacy' | 'font' | 'sound' | null>(null);
-  const [defaultFont, setDefaultFont] = useState('quicksand');
+  const diary = useDiary();
+  const s = diary.settings;
+  const [sheet, setSheet] = useState<'sync' | 'export' | 'presets' | 'privacy' | 'font' | 'sound' | 'template' | null>(null);
 
-  // Local UI preferences — visual state only, persisted in a later phase.
-  const [prefs, setPrefs] = useState({
-    signatureMusic: true,
-    soundscapes: true,
-    interfaceSounds: false,
-    companionEnabled: false,
-    companionReactions: true,
-    appLock: false,
-    privacyScreen: true,
-    reduceMotion: false,
-    largeText: false,
-    defaultSoundscape: 'silence',
-  });
-  const set = (k: keyof typeof prefs, v: boolean | string) =>
-    setPrefs((p) => ({ ...p, [k]: v }));
+  const set = (patch: Partial<AppSettings>) => { void diary.updateSettings(patch); };
 
   return (
     <div className="pp-screen">
@@ -57,13 +45,13 @@ export function SettingsScreen() {
             <SettingsRow
               icon={<Brush width={18} height={18} />}
               title="Default environment"
-              subtitle={TEMPLATE_LIST.find((t) => t.id === 'adaptive-diary')?.name}
-              onClick={() => navigate('/new')}
+              subtitle={TEMPLATE_LIST.find((t) => t.id === s.defaultTemplateId)?.name ?? 'Adaptive Diary'}
+              onClick={() => setSheet('template')}
             />
             <SettingsRow
               icon={<KeyboardMusic width={18} height={18} />}
               title="Default font"
-              subtitle={WRITING_FONTS.find((f) => f.id === defaultFont)?.label ?? 'Quicksand'}
+              subtitle={WRITING_FONTS.find((f) => f.id === s.defaultFontId)?.label ?? 'Quicksand'}
               onClick={() => setSheet('font')}
             />
           </SettingsGroup>
@@ -75,26 +63,26 @@ export function SettingsScreen() {
               title="Signature music"
               subtitle="PetalPages theme on Home"
               onClick={() => {}}
-              trailing={<Toggle checked={prefs.signatureMusic} onChange={(v) => set('signatureMusic', v)} label="Signature music" />}
+              trailing={<Toggle checked={s.signatureMusic} onChange={(v) => set({ signatureMusic: v })} label="Signature music" />}
             />
             <SettingsRow
               icon={<Cloud width={18} height={18} />}
               title="Soundscapes"
               subtitle="Ambient audio while writing"
               onClick={() => {}}
-              trailing={<Toggle checked={prefs.soundscapes} onChange={(v) => set('soundscapes', v)} label="Soundscapes" />}
+              trailing={<Toggle checked={s.soundscapesEnabled} onChange={(v) => set({ soundscapesEnabled: v })} label="Soundscapes" />}
             />
             <SettingsRow
               icon={<Sparkles width={18} height={18} />}
               title="Interface sounds"
               subtitle="Soft taps and page turns"
               onClick={() => {}}
-              trailing={<Toggle checked={prefs.interfaceSounds} onChange={(v) => set('interfaceSounds', v)} label="Interface sounds" />}
+              trailing={<Toggle checked={s.interfaceSounds} onChange={(v) => set({ interfaceSounds: v })} label="Interface sounds" />}
             />
             <SettingsRow
               icon={<KeyboardMusic width={18} height={18} />}
               title="Default soundscape"
-              subtitle={SOUNDSCAPES.find((s) => s.id === prefs.defaultSoundscape)?.name ?? 'Silence'}
+              subtitle={SOUNDSCAPES.find((sc) => sc.id === s.defaultSoundscapeId)?.name ?? 'Silence'}
               onClick={() => setSheet('sound')}
             />
           </SettingsGroup>
@@ -104,9 +92,9 @@ export function SettingsScreen() {
             <SettingsRow
               icon={<Sparkles width={18} height={18} />}
               title="AI companion (Anya)"
-              subtitle={prefs.companionEnabled ? 'On — optional insights' : 'Off — diary works fully without her'}
+              subtitle={s.companionEnabled ? 'On — optional insights' : 'Off — diary works fully without her'}
               onClick={() => {}}
-              trailing={<Toggle checked={prefs.companionEnabled} onChange={(v) => set('companionEnabled', v)} label="AI companion" />}
+              trailing={<Toggle checked={s.companionEnabled} onChange={(v) => set({ companionEnabled: v })} label="AI companion" />}
             />
             <SettingsRow
               icon={<Sparkles width={18} height={18} />}
@@ -115,10 +103,10 @@ export function SettingsScreen() {
               onClick={() => {}}
               trailing={
                 <Toggle
-                  checked={prefs.companionReactions}
-                  onChange={(v) => set('companionReactions', v)}
+                  checked={s.companionReactions}
+                  onChange={(v) => set({ companionReactions: v })}
                   label="Companion reactions"
-                  disabled={!prefs.companionEnabled}
+                  disabled={!s.companionEnabled}
                 />
               }
             />
@@ -130,13 +118,13 @@ export function SettingsScreen() {
               icon={<Lock width={18} height={18} />}
               title="App lock"
               subtitle="Require unlock to open PetalPages"
-              trailing={<Toggle checked={prefs.appLock} onChange={(v) => set('appLock', v)} label="App lock" />}
+              trailing={<Toggle checked={s.appLockEnabled} onChange={(v) => set({ appLockEnabled: v })} label="App lock" />}
             />
             <SettingsRow
               icon={<Lock width={18} height={18} />}
               title="Privacy screen"
               subtitle="Hide content in the app switcher"
-              trailing={<Toggle checked={prefs.privacyScreen} onChange={(v) => set('privacyScreen', v)} label="Privacy screen" />}
+              trailing={<Toggle checked={s.privacyScreen} onChange={(v) => set({ privacyScreen: v })} label="Privacy screen" />}
             />
             <SettingsRow
               icon={<User width={18} height={18} />}
@@ -152,13 +140,13 @@ export function SettingsScreen() {
               icon={<Sparkles width={18} height={18} />}
               title="Reduce motion"
               subtitle="Calmer animations"
-              trailing={<Toggle checked={prefs.reduceMotion} onChange={(v) => set('reduceMotion', v)} label="Reduce motion" />}
+              trailing={<Toggle checked={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} label="Reduce motion" />}
             />
             <SettingsRow
               icon={<KeyboardMusic width={18} height={18} />}
               title="Larger text"
               subtitle="Bigger writing and labels"
-              trailing={<Toggle checked={prefs.largeText} onChange={(v) => set('largeText', v)} label="Larger text" />}
+              trailing={<Toggle checked={s.largeText} onChange={(v) => set({ largeText: v })} label="Larger text" />}
             />
           </SettingsGroup>
 
@@ -195,8 +183,8 @@ export function SettingsScreen() {
           </SettingsGroup>
 
           <p className="mt-6 text-center text-[11px] leading-relaxed text-[var(--pp-ink-faint)]">
-            Preferences are preview states in this build — they'll be saved
-            to your device when storage arrives.
+            Preferences are saved on this device. Features marked “soon”
+            arrive in later phases.
           </p>
         </div>
       </div>
@@ -249,14 +237,37 @@ export function SettingsScreen() {
         </div>
       </BottomSheet>
 
+      <BottomSheet open={sheet === 'template'} onClose={() => setSheet(null)} title="Default environment" decor={<SheetDecor variant="template" />}>
+        <div className="grid grid-cols-2 gap-2.5 pb-2">
+          {TEMPLATE_LIST.map((t) => {
+            const active = s.defaultTemplateId === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => { set({ defaultTemplateId: t.id }); setSheet(null); }}
+                className={`relative overflow-hidden rounded-[var(--pp-radius-md)] border-2 p-2.5 text-left transition-all ${
+                  active ? 'border-[var(--pp-petal-deep)] shadow-[var(--pp-shadow-md)]' : 'border-[var(--pp-line)] hover:border-[var(--pp-petal)]'
+                }`}
+                style={{ background: t.palette.bg }}
+              >
+                <div className="mb-2 h-10 rounded-lg border border-black/5" style={{ background: t.palette.bg }} />
+                <p className="px-0.5 text-[13px] font-bold" style={{ color: t.palette.ink }}>{t.name}</p>
+                <p className="mt-0.5 px-0.5 text-[10.5px] leading-tight" style={{ color: t.palette.ink, opacity: 0.65 }}>{t.tagline}</p>
+                {active && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--pp-petal-deep)] text-[10px] font-bold text-white">✓</span>}
+              </button>
+            );
+          })}
+        </div>
+      </BottomSheet>
+
       <BottomSheet open={sheet === 'font'} onClose={() => setSheet(null)} title="Default writing font" decor={<SheetDecor variant="font" />}>
         <div className="space-y-2 pb-2">
           {WRITING_FONTS.map((f) => (
             <button
               key={f.id}
-              onClick={() => { setDefaultFont(f.id); setSheet(null); }}
+              onClick={() => { set({ defaultFontId: f.id }); setSheet(null); }}
               className={`flex w-full items-center justify-between rounded-[var(--pp-radius-md)] border px-4 py-3 text-left transition-all ${
-                defaultFont === f.id ? 'border-[var(--pp-petal-deep)] bg-[var(--pp-petal-soft)]' : 'border-[var(--pp-line)] bg-[var(--pp-surface)]'
+                s.defaultFontId === f.id ? 'border-[var(--pp-petal-deep)] bg-[var(--pp-petal-soft)]' : 'border-[var(--pp-line)] bg-[var(--pp-surface)]'
               }`}
             >
               <span>
@@ -271,16 +282,16 @@ export function SettingsScreen() {
 
       <BottomSheet open={sheet === 'sound'} onClose={() => setSheet(null)} title="Default soundscape" decor={<SheetDecor variant="sound" />}>
         <div className="space-y-2 pb-2">
-          {SOUNDSCAPES.map((s) => (
+          {SOUNDSCAPES.map((sc) => (
             <button
-              key={s.id}
-              onClick={() => { set('defaultSoundscape', s.id); setSheet(null); }}
+              key={sc.id}
+              onClick={() => { set({ defaultSoundscapeId: sc.id }); setSheet(null); }}
               className={`flex w-full items-center justify-between rounded-[var(--pp-radius-md)] border px-4 py-3 text-left transition-all ${
-                prefs.defaultSoundscape === s.id ? 'border-[var(--pp-petal-deep)] bg-[var(--pp-petal-soft)]' : 'border-[var(--pp-line)] bg-[var(--pp-surface)]'
+                s.defaultSoundscapeId === sc.id ? 'border-[var(--pp-petal-deep)] bg-[var(--pp-petal-soft)]' : 'border-[var(--pp-line)] bg-[var(--pp-surface)]'
               }`}
             >
-              <span className="text-[14px] font-bold text-[var(--pp-ink)]">{s.name}</span>
-              {prefs.defaultSoundscape === s.id && <span className="text-[12px] font-bold text-[var(--pp-petal-deep)]">✓</span>}
+              <span className="text-[14px] font-bold text-[var(--pp-ink)]">{sc.name}</span>
+              {s.defaultSoundscapeId === sc.id && <span className="text-[12px] font-bold text-[var(--pp-petal-deep)]">✓</span>}
             </button>
           ))}
         </div>

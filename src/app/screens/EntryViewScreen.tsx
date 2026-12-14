@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Heart, Pencil, Trash } from 'pixelarticons/react';
+import { Heart, Pencil, Plus, Trash, X } from 'pixelarticons/react';
 import { Mascot } from '../../components/mascot/Mascot';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { SheetDecor } from '../../components/templates/PaperDecor';
@@ -9,22 +9,38 @@ import { ScreenHeader } from '../../components/ui/primitives';
 import { TemplateBackdrop, NotebookPaper, resolvePalette } from '../../components/templates/TemplateBackdrop';
 import { templateById } from '../../domain/constants/templates';
 import { writingFontById } from '../../domain/constants/fonts';
-import { DEMO_ENTRIES } from '../fixtures/demoEntries';
+import { sanitizeEditorHtml } from '../../database/sanitize';
+import { useDiary } from '../state/DiaryContext';
+import { hydrateAttachments } from '../../database/hydrate';
 
 /**
- * Read-only saved-entry view. Uses the entry's template palette and default
- * writing font so each page keeps its own visual identity (spec §38).
- * ⚠️ Body text is fixture preview data until real entries exist (Phase 2).
+ * Read-only saved-entry view. Uses the entry's own template palette, font,
+ * and stored rich-text HTML (already sanitized at save time; sanitized again
+ * on render). Opening an entry never triggers AI or changes its visual state.
  */
 export function EntryViewScreen() {
   const navigate = useNavigate();
   const { entryId } = useParams();
-  const [favorite, setFavorite] = useState<boolean | null>(null);
+  const diary = useDiary();
+  const entry = entryId ? diary.getEntry(entryId) : undefined;
+
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(false);
+  const [tagInput, setTagInput] = useState('');
+  const bodyRef = useRef<HTMLDivElement>(null);
 
-  const entry = useMemo(() => DEMO_ENTRIES.find((e) => e.id === entryId), [entryId]);
+  const trashed = !!entry?.deletedAt;
 
-  if (!entry) {
+  // hydrate photo attachments into blob URLs
+  useEffect(() => {
+    if (bodyRef.current) void hydrateAttachments(bodyRef.current);
+  }, [entry?.id, entry?.contentRevision]);
+
+  if (!diary.ready) {
+    return <div className="pp-screen" />;
+  }
+
+  if (!entry || trashed) {
     return (
       <div className="pp-screen">
         <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4">
@@ -32,7 +48,17 @@ export function EntryViewScreen() {
           <div className="flex flex-1 flex-col items-center justify-center text-center">
             <Mascot expression="sleepy" size="lg" hideBubble />
             <p className="mt-4 text-[15px] font-bold text-[var(--pp-ink)]">This page wandered off</p>
-            <p className="mt-1 text-[13px] text-[var(--pp-ink-faint)]">It may be a demo page that isn't in this preview.</p>
+            <p className="mt-1 text-[13px] text-[var(--pp-ink-faint)]">
+              {trashed ? 'This page is in Trash.' : "It doesn't exist or was permanently deleted."}
+            </p>
+            {trashed && (
+              <button
+                onClick={() => { void diary.restoreEntry(entry.id); navigate('/trash'); }}
+                className="mt-4 rounded-full bg-[var(--pp-petal)] px-5 py-2.5 text-[13px] font-bold text-[var(--pp-ink)] shadow-[var(--pp-shadow-petal)]"
+              >
+                Restore from Trash
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -40,25 +66,28 @@ export function EntryViewScreen() {
   }
 
   const template = templateById(entry.templateId);
-  const palette = resolvePalette(template);
-  const font = writingFontById(template.defaultFont as Parameters<typeof writingFontById>[0]);
-  const isFav = favorite ?? !!entry.favorite;
+  const palette = resolvePalette(template, entry.customColor && entry.templateId === 'my-color' ? { bg: entry.customColor } : undefined);
+  const font = writingFontById(entry.writingFont as Parameters<typeof writingFontById>[0]);
+  const safeHtml = sanitizeEditorHtml(entry.contentHtml);
+  const dateLabel = new Date(`${entry.createdLocalDate}T12:00:00`).toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+  });
 
   return (
     <div className="pp-screen">
       <TemplateBackdrop templateId={entry.templateId} decor>
         <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-4">
           <ScreenHeader
-            eyebrow={entry.dateLabel}
-            title={entry.title}
+            eyebrow={dateLabel}
+            title={entry.title || 'Untitled page'}
             onBack={() => navigate(-1)}
             action={
               <button
-                onClick={() => setFavorite(!isFav)}
-                aria-label={isFav ? 'Remove favorite' : 'Favorite'}
+                onClick={() => void diary.toggleFavorite(entry.id)}
+                aria-label={entry.isFavorite ? 'Remove favorite' : 'Favorite'}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pp-line)] bg-[var(--pp-surface)]/90 text-[var(--pp-ink-soft)] shadow-[var(--pp-shadow-sm)]"
               >
-                <Heart width={16} height={16} color={isFav ? 'var(--pp-petal-deep)' : 'var(--pp-ink-faint)'} fill={isFav ? 'var(--pp-petal)' : 'none'} />
+                <Heart width={16} height={16} color={entry.isFavorite ? 'var(--pp-petal-deep)' : 'var(--pp-ink-faint)'} fill={entry.isFavorite ? 'var(--pp-petal)' : 'none'} />
               </button>
             }
           />
@@ -67,30 +96,48 @@ export function EntryViewScreen() {
           <NotebookPaper templateId={entry.templateId} lined texture surfaceClassName="flex-1 overflow-y-auto" className="flex min-h-0 flex-1 flex-col">
             <div className="px-5 py-5" style={{ fontFamily: font.cssFamily, color: palette.ink }}>
               <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: palette.accent }}>
-                {template.name}
+                {template.name}{entry.status === 'draft' ? ' · draft' : ''}
               </p>
-              <h2 className="mb-4 text-[22px] font-bold leading-snug">{entry.title}</h2>
-              <p className="whitespace-pre-wrap text-[16px] leading-[30px]">
-                {entry.preview}
-                {'\n\n'}
-                {/* fixture note — replaced by real entry body in Phase 2 */}
-                <span className="text-[13px] italic opacity-60">
-                  (This is a preview page — your real entries will live here once saving is ready.)
-                </span>
-              </p>
+              {entry.title && <h2 className="mb-4 text-[22px] font-bold leading-snug">{entry.title}</h2>}
+              <div
+                ref={bodyRef}
+                className="pp-entry-body whitespace-pre-wrap text-[16px] leading-[30px] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_b]:font-bold [&_strong]:font-bold [&_i]:italic [&_em]:italic [&_u]:underline"
+                style={{ fontSize: `${entry.writingFontSize}px` }}
+                dangerouslySetInnerHTML={{ __html: safeHtml }}
+              />
+              {!safeHtml && (
+                <p className="text-[14px] italic opacity-60">This page has no words yet.</p>
+              )}
             </div>
           </NotebookPaper>
 
           {/* meta + actions */}
           <div className="mt-4 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span
-                className="rounded-full px-3 py-1.5 text-[11.5px] font-bold"
-                style={{ background: palette.soft, color: palette.ink }}
+            <div className="flex flex-wrap items-center gap-2">
+              {entry.moodLabel && (
+                <span
+                  className="rounded-full px-3 py-1.5 text-[11.5px] font-bold"
+                  style={{ background: palette.soft, color: palette.ink }}
+                >
+                  {entry.moodLabel}
+                </span>
+              )}
+              {entry.tags.map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setTagsOpen(true)}
+                  className="rounded-full border border-[var(--pp-line)] bg-[var(--pp-surface)]/90 px-2.5 py-1 text-[11px] font-bold text-[var(--pp-ink-soft)]"
+                >
+                  #{t}
+                </button>
+              ))}
+              <button
+                onClick={() => setTagsOpen(true)}
+                aria-label="Edit tags"
+                className="flex h-6 w-6 items-center justify-center rounded-full border border-dashed border-[var(--pp-line)] text-[var(--pp-ink-faint)]"
               >
-                {entry.mood}
-              </span>
-              <span className="text-[12px] font-semibold text-[var(--pp-ink-faint)]">{entry.dateLabel}</span>
+                <Plus width={11} height={11} />
+              </button>
             </div>
             <div className="flex gap-2">
               <button
@@ -113,8 +160,8 @@ export function EntryViewScreen() {
 
       <BottomSheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this page?" decor={<SheetDecor variant="entry" />}>
         <p className="px-1 pb-4 text-[13.5px] leading-relaxed text-[var(--pp-ink-soft)]">
-          In the finished app, deleted pages rest in Trash for 30 days before
-          being removed forever. For now this is only a preview.
+          This page will rest in Trash for 30 days before being removed forever.
+          You can restore it any time before then.
         </p>
         <div className="flex gap-2 pb-2">
           <button
@@ -124,10 +171,46 @@ export function EntryViewScreen() {
             Keep it
           </button>
           <button
-            onClick={() => navigate('/archive')}
+            onClick={() => { void diary.softDelete(entry.id); setConfirmDelete(false); navigate('/trash'); }}
             className="flex-1 rounded-[var(--pp-radius-md)] bg-[#e58aa0] px-4 py-3 text-[14px] font-bold text-white"
           >
             Move to Trash
+          </button>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={tagsOpen} onClose={() => setTagsOpen(false)} title="Tags" decor={<SheetDecor variant="entry" />}>
+        <div className="flex flex-wrap gap-2 pb-3">
+          {entry.tags.map((t) => (
+            <span key={t} className="flex items-center gap-1 rounded-full bg-[var(--pp-petal-soft)] px-3 py-1.5 text-[12px] font-bold text-[var(--pp-petal-deep)]">
+              #{t}
+              <button onClick={() => void diary.removeTag(entry.id, t)} aria-label={`Remove tag ${t}`}>
+                <X width={11} height={11} />
+              </button>
+            </span>
+          ))}
+          {entry.tags.length === 0 && (
+            <p className="text-[12.5px] text-[var(--pp-ink-faint)]">No tags yet — add one below.</p>
+          )}
+        </div>
+        <div className="flex gap-2 pb-2">
+          <input
+            value={tagInput}
+            onChange={(e) => setTagInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && tagInput.trim()) {
+                void diary.addTag(entry.id, tagInput);
+                setTagInput('');
+              }
+            }}
+            placeholder="Add a tag…"
+            className="min-w-0 flex-1 rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-3.5 py-2.5 text-[14px] font-semibold text-[var(--pp-ink)] outline-none focus:border-[var(--pp-petal)]"
+          />
+          <button
+            onClick={() => { if (tagInput.trim()) { void diary.addTag(entry.id, tagInput); setTagInput(''); } }}
+            className="rounded-[var(--pp-radius-md)] bg-[var(--pp-petal)] px-4 text-[13px] font-bold text-[var(--pp-ink)]"
+          >
+            Add
           </button>
         </div>
       </BottomSheet>

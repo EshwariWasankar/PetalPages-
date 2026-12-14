@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
-import { Calendar, ChevronRight, Notebook } from 'pixelarticons/react';
+import { Calendar, ChevronRight, Notebook, Pencil } from 'pixelarticons/react';
 import { Mascot } from '../../components/mascot/Mascot';
 import { BottomNav } from '../../components/navigation/BottomNav';
 import { PetalButton, DecoLabel } from '../../components/ui/PetalButton';
 import { EntryCard } from '../../components/diary/EntryCard';
 import { DecoLayer, Petal, Sparkle, BlossomSprig } from '../../components/decorations/Decorations';
 import { PxBlossom5, PxHeart, PxOpenBook, PxStar4 } from '../../components/templates/pixel';
-import { DEMO_ENTRIES } from '../fixtures/demoEntries';
+import { useDiary } from '../state/DiaryContext';
+import { toCardData, entryPreview } from '../utils/entryDisplay';
 
 /** Rotating gentle greetings — local metadata only, no LLM calls (spec §19). */
 const GREETINGS = [
@@ -29,6 +30,12 @@ function timeGreeting(): string {
 
 export function WelcomeScreen() {
   const navigate = useNavigate();
+  const diary = useDiary();
+
+  // Home shows the 5 latest saved entries; unfinished drafts get a
+  // "continue writing" strip so nothing written is ever lost.
+  const recent = diary.entries.slice(0, 5);
+  const drafts = diary.drafts.slice(0, 3);
 
   const { dateLabel, subtitle } = useMemo(() => {
     const now = new Date();
@@ -45,9 +52,6 @@ export function WelcomeScreen() {
       subtitle: GREETINGS[dayOfYear % GREETINGS.length],
     };
   }, []);
-
-  // ⚠️ Phase-1 fixture: real entries arrive with the repository in Phase 2.
-  const recent = DEMO_ENTRIES.slice(0, 5);
 
   return (
     <div className="pp-screen relative overflow-hidden">
@@ -143,6 +147,35 @@ export function WelcomeScreen() {
           </button>
         </div>
 
+        {/* ── Unfinished drafts ────────────────────────────── */}
+        {drafts.length > 0 && (
+          <section className="mt-4">
+            <DecoLabel className="mb-2 block px-1">Pick up where you left off</DecoLabel>
+            <div className="space-y-2">
+              {drafts.map((d) => (
+                <button
+                  key={d.id}
+                  onClick={() => navigate(`/write/${d.id}`)}
+                  className="flex w-full items-center gap-3 rounded-[var(--pp-radius-md)] border border-dashed border-[var(--pp-line-strong)] bg-[var(--pp-surface)]/80 px-4 py-3 text-left shadow-[var(--pp-shadow-sm)] transition-all hover:shadow-[var(--pp-shadow-md)]"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--pp-petal-soft)] text-[var(--pp-petal-deep)]">
+                    <Pencil width={15} height={15} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13.5px] font-bold text-[var(--pp-ink)]">
+                      {d.title || 'Untitled draft'}
+                    </span>
+                    <span className="block truncate text-[12px] text-[var(--pp-ink-faint)]">
+                      {entryPreview(d, 60) || 'No words yet'}
+                    </span>
+                  </span>
+                  <ChevronRight width={15} height={15} color="var(--pp-ink-faint)" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* ── Recent entries ────────────────────────────────── */}
         <section className="mt-6 flex-1">
           <div className="mb-3 flex items-end justify-between">
@@ -172,15 +205,7 @@ export function WelcomeScreen() {
               {recent.map((e) => (
                 <EntryCard
                   key={e.id}
-                  entry={{
-                    id: e.id,
-                    title: e.title,
-                    preview: e.preview,
-                    dateLabel: e.dateLabel,
-                    moodLabel: e.mood,
-                    templateId: e.templateId,
-                    favorite: e.favorite,
-                  }}
+                  entry={toCardData(e)}
                   onClick={() => navigate(`/entry/${e.id}`)}
                 />
               ))}

@@ -27,7 +27,7 @@ Legend: ⬜ NOT STARTED · 🔵 IN PROGRESS · 🟢 IMPLEMENTED · ✅ TESTED ·
 - [ ] `pnpm-workspace.yaml` removed — npm chosen as package manager (documented)
 - [ ] Old Desktop copy untouched (never accessed)
 
-## Phase 1 — Visual redesign and design system — 🟢 IMPLEMENTED (awaiting final owner review)
+## Phase 1 — Visual redesign and design system — ✅ TESTED (owner approved 2026-12-14)
 
 - [x] Reviewed palette/template references + spec palettes (could not view JPGs directly — implemented from spec hex palettes; owner review will validate)
 - [x] Old RPG/pixel-border UI replaced on Home, Writing, New Entry, Splash
@@ -49,18 +49,37 @@ Legend: ⬜ NOT STARTED · 🔵 IN PROGRESS · 🟢 IMPLEMENTED · ✅ TESTED ·
   - [x] Template previews now render the real `TemplateBackdrop` (palette + decor) via `TemplatePreview` in all selector sheets
   - [x] Remaining screens redesigned in the approved system: Onboarding (3 slides + honest AI-consent toggle), Archive (search/filter/sort), Calendar (real month grid + day entries), EntryView (template-faithful read view + favorite/delete sheet), My Space/Profile (hub), Settings (all groups: writing defaults, sound, companion, privacy/app lock, appearance, export/backup, sync, presets — toggles are local UI state, later-phase features open honest "planned" sheets), Reflections (local stats), Trash (restore/delete-forever on fixture), NotFound
   - [x] Legacy prototype screens deleted: `RecentEntriesScreen`, `DateSearchScreen`, `TemplateSelectionScreen`, entire dead `src/app/components/` Figma kit + `src/imports/` (unreferenced); legacy routes redirect to canonical screens
-- [ ] **Owner final review — Phase 1 closes on approval; Phase 2 awaits authorization**
+- [x] **Owner approved Phase 1** ("Everything is fine and looks cute now") — sheet cutoff + select-to-close fixes shipped in `6b6e541`; Phase 2 authorized
 
-**Known Phase-1 limitations (explicitly temporary):**
-- Home/Archive/Calendar/Reflections/Trash/EntryView use `src/app/fixtures/demoEntries.ts` + `DEMO_TRASH` — marked temporary fixtures, replaced by real repository in Phase 2. Trash restore/delete-forever operate on fixture state only.
-- Writing screen does not persist yet (Phase 2); status chip honestly says "Draft".
-- Soundscape/font/template selections are stored in component state only (audio Phase 4, persistence Phase 2/3).
-- "Adaptive colors" toggle is present but palette adaptation engine lands in Phase 3/5.
-- Settings toggles are local UI state only (persistence Phase 2); export/backup, cloud sync, custom presets show honest "planned" sheets; companion AI off by default.
-- Emotion→mascot on writing screen uses a tiny local keyword hint for visual demo only — NOT the AI system (Phase 5/6).
-- Pixel sprites are original hand-authored SVG art (no external assets); mascot WebP art remains third-party — licensing flag stands for release.
+## Phase 2 — Local database and core diary — 🟢 IMPLEMENTED (awaiting owner review)
 
-## Phase 2 — Local database and core diary — ⬜ NOT STARTED
+- [x] Domain model `src/domain/models/DiaryEntry.ts` — full spec-§21 field set (UUID id, title, sanitized contentHtml, derived plainText, createdAt/updatedAt UTC, immutable createdLocalDate + creationTimezone, status draft/saved, deletedAt, isFavorite, tags, templateId, customColor, adaptiveTemplateEnabled, writingFont(+Size), soundscapeId, contentRevision, moodLabel)
+- [x] Persistence adapter `src/database/idb.ts` — minimal promise-based IndexedDB wrapper (browser dev adapter; repository interface is storage-agnostic for the Capacitor SQLite swap in Phase 8)
+- [x] Schema/migrations `src/database/schema.ts` — v1: `entries` (indexes: createdLocalDate, status, deletedAt, updatedAt), `attachments` (index: entryId), `settings` (keyPath `key`)
+- [x] Sanitization `src/database/sanitize.ts` — allowlisted tags/attrs only; IMG kept solely as `data-attachment` markers (blob URLs never persisted); `htmlToPlainText` + `attachmentIdsIn` helpers
+- [x] Repository `src/database/entryRepository.ts` — create/save (auto-sanitize, revision bump, updatedAt only on real change)/get/list (visible/drafts/trash)/softDelete/restore/purge (attachment cleanup)/favorite/tags/saveAttachment/getAttachment/gcOrphanAttachments
+- [x] Settings store `src/database/settingsStore.ts` + `AppSettings` — onboarding flag, writing defaults (template/font/soundscape/size), all toggles incl. companion/privacy/appearance
+- [x] `DiaryContext` provider (`src/app/state/DiaryContext.tsx`) — loads entries+settings once, exposes entries/drafts/trash/settings + all mutations; wrapped around routes in `App.tsx`; degrades to empty state when IDB unavailable (tests)
+- [x] WritingScreen rewritten for real persistence: lazy draft creation on first input, serialized debounced autosave (~2.5s), flush on visibilitychange-hidden/beforeunload/unmount, Done marks saved (empty abandoned drafts are purged so they never clutter the archive), honest status chip (Saving…/Unsaved changes/Draft saved/Saved on this device/Couldn't save + tap-to-retry), edit mode loads stored template/font/soundscape/color + hydrated content, photo attachments via file picker (`data-attachment` markers → blob URLs), trashed/unknown ids → not-found
+- [x] EntryViewScreen: real entry load (unknown/trash ids → not-found, never another entry's content), sanitized `dangerouslySetInnerHTML` render with per-entry font/size/template palette, favorite toggle, soft-delete → Trash with 30-day copy, tags sheet (add/remove), edit → `/write/:id`, attachment hydration; opening an entry triggers no AI and changes no visual state
+- [x] Home (WelcomeScreen): 5 latest real entries + "Pick up where you left off" draft strip (draft recovery after restart)
+- [x] ArchiveScreen: real saved entries, full-text search across title/plainText/tags, favorites + per-template filters, oldest/newest sort, drafts chip strip, honest empty states
+- [x] CalendarScreen: real month grid grouped by immutable `createdLocalDate`, day entries + "earlier this month"
+- [x] ProfileScreen/ReflectionsScreen: stats computed from real entries (pages, favorites, drafts, member-since, mood label counts, pages-by-environment)
+- [x] TrashScreen: real soft-deleted entries with deleted-at label + computed 30-day countdown, restore → archive, delete-forever → purge (attachments cleaned)
+- [x] SettingsScreen: every preference persists via `updateSettings` (environment/font/soundscape pickers + all toggles); later-phase features keep honest "planned" sheets
+- [x] Onboarding: companion consent + completion flag persisted; Splash routes to `/onboarding` on first run
+- [x] EntrySetupScreen + WritingScreen adopt persisted writing defaults
+- [x] `demoEntries.ts` fixture DELETED — zero mock data remains in production paths
+- [x] Verification: `tests/e2e/persistence-check.mjs` 15/15 PASS (onboarding gate, create, autosave→single draft, Done→saved view, archive+search, draft resume→saved, calendar, delete→trash→restore, settings persistence, zero console errors); `tests/e2e/debug-attach.mjs` photo attachment persisted + hydrated; layout-check all PASS; build/typecheck/lint/tests clean
+- [x] Bug found & fixed during verification: concurrent autosaves raced and created duplicate drafts → saves now serialized through a promise chain (`saveChain`)
+
+**Known Phase-2 limitations:**
+- IndexedDB is the dev adapter; Capacitor SQLite adapter lands in Phase 8 behind the same repository interface (early compatibility check: all persistence goes through `entryRepository`/`settingsStore` functions only — no screen touches IDB directly)
+- Rich text uses contentEditable + `execCommand` (bold/italic/underline/lists/undo/redo) sanitized on save; a proper editor (e.g. Tiptap) can replace it without schema changes
+- Autosave is debounce-based (~2.5s) + lifecycle flushes; there is no background sync (offline-first by design)
+- Trash retention is computed (30-day window display) but no automatic purge scheduler yet
+- Mood label is the local keyword hint only — real analysis is Phase 5/6
 
 ## Phase 3 — Template and personalization engine — ⬜ NOT STARTED
 

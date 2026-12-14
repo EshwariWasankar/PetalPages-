@@ -7,30 +7,34 @@ import { BottomSheet } from '../../components/ui/BottomSheet';
 import { SheetDecor } from '../../components/templates/PaperDecor';
 
 import { ScreenHeader } from '../../components/ui/primitives';
-import { DEMO_TRASH, type DemoTrashItem } from '../fixtures/demoEntries';
+import { useDiary } from '../state/DiaryContext';
+import { entryPreview, trashDaysLeft, trashDeletedLabel } from '../utils/entryDisplay';
+import type { DiaryEntry } from '../../domain/models/DiaryEntry';
 
 /**
- * Trash — recently deleted pages with restore / delete-forever.
- * Restore/delete operate on local fixture state only (real storage
- * arrives in Phase 2); the 30-day retention copy matches the spec.
+ * Trash — soft-deleted pages with restore / delete-forever.
+ * Entries rest here for 30 days (spec retention window) before they
+ * can be permanently removed.
  */
 export function TrashScreen() {
   const navigate = useNavigate();
-  const [items, setItems] = useState<DemoTrashItem[]>(DEMO_TRASH);
-  const [pendingForever, setPendingForever] = useState<DemoTrashItem | null>(null);
+  const diary = useDiary();
+  const [pendingForever, setPendingForever] = useState<DiaryEntry | null>(null);
   const [restored, setRestored] = useState<string | null>(null);
 
-  const restore = (item: DemoTrashItem) => {
-    setItems((list) => list.filter((i) => i.id !== item.id));
-    setRestored(item.title);
+  const restore = (item: DiaryEntry) => {
+    void diary.restoreEntry(item.id);
+    setRestored(item.title || 'Untitled page');
     window.setTimeout(() => setRestored(null), 2500);
   };
 
   const deleteForever = () => {
     if (!pendingForever) return;
-    setItems((list) => list.filter((i) => i.id !== pendingForever.id));
+    void diary.purgeEntry(pendingForever.id);
     setPendingForever(null);
   };
+
+  const items = diary.trash;
 
   return (
     <div className="pp-screen">
@@ -64,43 +68,46 @@ export function TrashScreen() {
               <p className="mt-1 text-[13px] text-[var(--pp-ink-faint)]">Deleted pages will rest here for 30 days.</p>
             </div>
           ) : (
-            items.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-4 py-3.5 shadow-[var(--pp-shadow-sm)]"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-[14.5px] font-bold text-[var(--pp-ink)]">{item.title}</h3>
-                    <p className="mt-0.5 line-clamp-1 text-[13px] text-[var(--pp-ink-soft)]">{item.preview}</p>
-                    <p className="mt-1.5 text-[11.5px] font-semibold text-[var(--pp-ink-faint)]">
-                      {item.deletedLabel} · {item.daysLeft} days left
-                    </p>
+            items.map((item) => {
+              const daysLeft = trashDaysLeft(item);
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-[var(--pp-radius-md)] border border-[var(--pp-line)] bg-[var(--pp-surface)] px-4 py-3.5 shadow-[var(--pp-shadow-sm)]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-[14.5px] font-bold text-[var(--pp-ink)]">{item.title || 'Untitled page'}</h3>
+                      <p className="mt-0.5 line-clamp-1 text-[13px] text-[var(--pp-ink-soft)]">{entryPreview(item, 90) || '—'}</p>
+                      <p className="mt-1.5 text-[11.5px] font-semibold text-[var(--pp-ink-faint)]">
+                        {trashDeletedLabel(item)} · {daysLeft} day{daysLeft === 1 ? '' : 's'} left
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      onClick={() => restore(item)}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-[var(--pp-radius-sm)] bg-[var(--pp-petal-soft)] px-3 py-2 text-[12.5px] font-bold text-[var(--pp-petal-deep)] transition-transform active:scale-95"
+                    >
+                      <Reload width={14} height={14} /> Restore
+                    </button>
+                    <button
+                      onClick={() => setPendingForever(item)}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-[var(--pp-radius-sm)] border border-[var(--pp-line)] px-3 py-2 text-[12.5px] font-bold text-[#b0493e] transition-transform active:scale-95"
+                    >
+                      <Trash width={14} height={14} /> Delete forever
+                    </button>
                   </div>
                 </div>
-                <div className="mt-3 flex gap-2">
-                  <button
-                    onClick={() => restore(item)}
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-[var(--pp-radius-sm)] bg-[var(--pp-petal-soft)] px-3 py-2 text-[12.5px] font-bold text-[var(--pp-petal-deep)] transition-transform active:scale-95"
-                  >
-                    <Reload width={14} height={14} /> Restore
-                  </button>
-                  <button
-                    onClick={() => setPendingForever(item)}
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-[var(--pp-radius-sm)] border border-[var(--pp-line)] px-3 py-2 text-[12.5px] font-bold text-[#b0493e] transition-transform active:scale-95"
-                  >
-                    <Trash width={14} height={14} /> Delete forever
-                  </button>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
 
       <BottomSheet open={!!pendingForever} onClose={() => setPendingForever(null)} title="Delete forever?" decor={<SheetDecor variant="trash" />}>
         <p className="px-1 pb-4 text-[13.5px] leading-relaxed text-[var(--pp-ink-soft)]">
-          “{pendingForever?.title}” will be permanently removed. This cannot
+          “{pendingForever?.title || 'Untitled page'}” will be permanently removed. This cannot
           be undone — even after the 30-day window.
         </p>
         <div className="flex gap-2 pb-2">

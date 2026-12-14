@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ArrowLeft, ChevronRight, Music, Palette, Type } from 'lucide-react';
 import sidePeekingTight from '../../assets/mascot/side-peeking-tight.webp';
@@ -14,6 +14,7 @@ import { WRITING_FONTS, type WritingFontId } from '../../domain/constants/fonts'
 import { SOUNDSCAPES } from '../../domain/constants/soundscapes';
 import { MY_COLOR_SWATCHES, TEMPLATE_LIST, type TemplateId } from '../../domain/constants/templates';
 import type { WritingInitState } from './WritingScreen';
+import { useDiary } from '../state/DiaryContext';
 
 type SheetKind = 'template' | 'font' | 'sound' | 'color' | null;
 
@@ -23,11 +24,22 @@ type SheetKind = 'template' | 'font' | 'sound' | 'color' | null;
  */
 export function EntrySetupScreen() {
   const navigate = useNavigate();
+  const diary = useDiary();
   const [templateId, setTemplateId] = useState<TemplateId>('adaptive-diary');
   const [fontId, setFontId] = useState<WritingFontId>('quicksand');
   const [soundscapeId, setSoundscapeId] = useState('silence');
   const [customColor, setCustomColor] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetKind>(null);
+  const [initialized, setInitialized] = useState(false);
+
+  // Adopt persisted writing defaults once settings load (first visit only)
+  useEffect(() => {
+    if (!diary.ready || initialized) return;
+    setTemplateId(diary.settings.defaultTemplateId as TemplateId);
+    setFontId(diary.settings.defaultFontId as WritingFontId);
+    setSoundscapeId(diary.settings.defaultSoundscapeId);
+    setInitialized(true);
+  }, [diary.ready, diary.settings, initialized]);
 
   const template = TEMPLATE_LIST.find((t) => t.id === templateId)!;
   const font = WRITING_FONTS.find((f) => f.id === fontId)!;

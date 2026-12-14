@@ -5,18 +5,21 @@ import { BottomNav } from '../../components/navigation/BottomNav';
 import { EntryCard } from '../../components/diary/EntryCard';
 import { ScreenHeader } from '../../components/ui/primitives';
 import { PxCalendar, PxFlower, PxStar4 } from '../../components/templates/pixel';
-import { DEMO_ENTRIES } from '../fixtures/demoEntries';
+import { useDiary } from '../state/DiaryContext';
+import { toCardData } from '../utils/entryDisplay';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const toKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
- * Calendar + date search. Real month grid; entries shown are the Phase-1
- * DEMO_ENTRIES fixture (real diary data arrives in Phase 2).
+ * Calendar + date search over real entries, grouped by the immutable
+ * createdLocalDate (local calendar day at creation time).
  */
 export function CalendarScreen() {
   const navigate = useNavigate();
+  const diary = useDiary();
+  const entries = diary.entries;
   const today = new Date();
   const [cursor, setCursor] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selected, setSelected] = useState<string>(toKey(today));
@@ -34,10 +37,10 @@ export function CalendarScreen() {
     return arr;
   }, [cursor]);
 
-  const entryDates = useMemo(() => new Set(DEMO_ENTRIES.map((e) => e.createdLocalDate)), []);
+  const entryDates = useMemo(() => new Set(entries.map((e) => e.createdLocalDate)), [entries]);
   const monthEntries = useMemo(
-    () => DEMO_ENTRIES.filter((e) => e.createdLocalDate.startsWith(toKey(cursor).slice(0, 7))).sort((a, b) => b.createdLocalDate.localeCompare(a.createdLocalDate)),
-    [cursor],
+    () => entries.filter((e) => e.createdLocalDate.startsWith(toKey(cursor).slice(0, 7))).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [entries, cursor],
   );
   const dayEntries = monthEntries.filter((e) => e.createdLocalDate === selected);
 
@@ -130,10 +133,7 @@ export function CalendarScreen() {
               {dayEntries.map((e) => (
                 <EntryCard
                   key={e.id}
-                  entry={{
-                    id: e.id, title: e.title, preview: e.preview, dateLabel: e.dateLabel,
-                    moodLabel: e.mood, templateId: e.templateId, favorite: e.favorite,
-                  }}
+                  entry={toCardData(e)}
                   onClick={() => navigate(`/entry/${e.id}`)}
                 />
               ))}
@@ -145,10 +145,7 @@ export function CalendarScreen() {
               {monthEntries.slice(0, 3).map((e) => (
                 <EntryCard
                   key={e.id}
-                  entry={{
-                    id: e.id, title: e.title, preview: e.preview, dateLabel: e.dateLabel,
-                    moodLabel: e.mood, templateId: e.templateId, favorite: e.favorite,
-                  }}
+                  entry={toCardData(e)}
                   onClick={() => navigate(`/entry/${e.id}`)}
                 />
               ))}

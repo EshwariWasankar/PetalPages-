@@ -7,16 +7,24 @@ import { BottomNav } from '../../components/navigation/BottomNav';
 import { Mascot } from '../../components/mascot/Mascot';
 import { ScreenHeader, SettingsGroup, SettingsRow } from '../../components/ui/primitives';
 import { PxHeart, PxRibbon, PxFlower } from '../../components/templates/pixel';
-import { DEMO_ENTRIES } from '../fixtures/demoEntries';
+import { useDiary } from '../state/DiaryContext';
 
 /**
- * My Space — profile hub. Rows navigate to the redesigned Settings and
- * feature screens. Stats are computed from the Phase-1 demo fixture.
+ * My Space — profile hub with real diary stats.
  */
 export function ProfileScreen() {
   const navigate = useNavigate();
-  const total = DEMO_ENTRIES.length;
-  const favs = DEMO_ENTRIES.filter((e) => e.favorite).length;
+  const diary = useDiary();
+  const total = diary.entries.length;
+  const favs = diary.entries.filter((e) => e.isFavorite).length;
+  const drafts = diary.drafts.length;
+  const earliest = diary.entries.reduce<string | null>(
+    (min, e) => (min === null || e.createdAt < min ? e.createdAt : min),
+    null,
+  );
+  const memberSince = earliest
+    ? new Date(earliest).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    : 'today';
 
   return (
     <div className="pp-screen">
@@ -37,14 +45,19 @@ export function ProfileScreen() {
           <div className="min-w-0 flex-1">
             <h2 className="text-[18px] font-bold text-[var(--pp-ink)]">You</h2>
             <PxHeart px={1.4} className="absolute right-4 top-4 opacity-60" />
-            <p className="text-[12.5px] text-[var(--pp-ink-faint)]"> journaling since today</p>
-            <div className="mt-1.5 flex gap-2">
+            <p className="text-[12.5px] text-[var(--pp-ink-faint)]"> journaling since {memberSince}</p>
+            <div className="mt-1.5 flex flex-wrap gap-2">
               <span className="rounded-full bg-[var(--pp-petal-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--pp-petal-deep)]">
                 {total} pages
               </span>
               <span className="rounded-full bg-[#e6e9f4] px-2.5 py-0.5 text-[11px] font-bold text-[#46536e]">
                 {favs} favorites
               </span>
+              {drafts > 0 && (
+                <span className="rounded-full bg-[var(--pp-cream-deep)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--pp-ink-soft)]">
+                  {drafts} draft{drafts === 1 ? '' : 's'}
+                </span>
+              )}
             </div>
           </div>
         </div>

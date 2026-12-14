@@ -1,0 +1,57 @@
+import { IdbDatabase } from './idb';
+import { DB_NAME, DB_VERSION, STORE_SPECS, STORES } from './schema';
+
+/** Persistent app settings (writing defaults, toggles, onboarding flag). */
+
+const db = new IdbDatabase(DB_NAME, DB_VERSION, STORE_SPECS);
+
+export interface AppSettings {
+  onboardingComplete: boolean;
+  defaultTemplateId: string;
+  defaultFontId: string;
+  defaultSoundscapeId: string;
+  defaultFontSize: number;
+  signatureMusic: boolean;
+  soundscapesEnabled: boolean;
+  interfaceSounds: boolean;
+  ambientMotion: boolean;
+  reduceMotion: boolean;
+  largeText: boolean;
+  companionEnabled: boolean;
+  companionReactions: boolean;
+  privacyScreen: boolean;
+  appLockEnabled: boolean;
+  adaptivePaletteEnabled: boolean;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  onboardingComplete: false,
+  defaultTemplateId: 'adaptive-diary',
+  defaultFontId: 'quicksand',
+  defaultSoundscapeId: 'silence',
+  defaultFontSize: 17,
+  signatureMusic: true,
+  soundscapesEnabled: true,
+  interfaceSounds: false,
+  ambientMotion: true,
+  reduceMotion: false,
+  largeText: false,
+  companionEnabled: false,
+  companionReactions: true,
+  privacyScreen: true,
+  appLockEnabled: false,
+  adaptivePaletteEnabled: true,
+};
+
+export async function loadSettings(): Promise<AppSettings> {
+  const rec = await db.get<{ key: string; value: unknown }>(STORES.settings, 'app');
+  if (!rec?.value || typeof rec.value !== 'object') return { ...DEFAULT_SETTINGS };
+  return { ...DEFAULT_SETTINGS, ...(rec.value as Partial<AppSettings>) };
+}
+
+export async function saveSettings(patch: Partial<AppSettings>): Promise<AppSettings> {
+  const current = await loadSettings();
+  const next = { ...current, ...patch };
+  await db.put(STORES.settings, { key: 'app', value: next });
+  return next;
+}

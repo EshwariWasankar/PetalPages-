@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import {
-  ArrowLeft, Bold, Check, Italic, List, ListOrdered, Underline,
+  ArrowLeft, Bold, Check, ImagePlus, Italic, List, ListOrdered, Underline,
   Redo2, Undo2, Type, Music, Palette,
 } from 'lucide-react';
 import { Mascot } from '../../components/mascot/Mascot';
@@ -15,6 +15,11 @@ import { WRITING_FONTS, writingFontById, type WritingFontId } from '../../domain
 import { SOUNDSCAPES, soundscapeById } from '../../domain/constants/soundscapes';
 import { MY_COLOR_SWATCHES, TEMPLATE_LIST, templateById, type TemplateId } from '../../domain/constants/templates';
 import type { MascotExpression } from '../../domain/constants/emotions';
+import type { DiaryEntry, Attachment } from '../../domain/models/DiaryEntry';
+import { useDiary } from '../state/DiaryContext';
+import { saveAttachment } from '../../database/entryRepository';
+import { hydrateAttachments } from '../../database/hydrate';
+import { sanitizeEditorHtml, htmlToPlainText } from '../../database/sanitize';
 
 /** State passed from the /new preparation screen. */
 export interface WritingInitState {
@@ -26,8 +31,9 @@ export interface WritingInitState {
 }
 
 type SheetKind = 'template' | 'font' | 'sound' | 'color' | null;
+type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
 
-/** Basic rich-text commands available in Phase 1 (Tiptap replaces in Phase 2). */
+/** Rich-text commands (contentEditable + execCommand; sanitized on save). */
 function exec(command: string, value?: string) {
   document.execCommand(command, false, value);
 }
@@ -37,34 +43,76 @@ export function WritingScreen() {
   const location = useLocation();
   const { entryId } = useParams();
   const init = (location.state as WritingInitState | null) ?? {};
-  const isEditing = !!entryId && entryId !== 'new';
+  const editingId = entryId && entryId !== 'new' ? entryId : null;
 
-  const [templateId, setTemplateId] = useState<TemplateId>(init.templateId ?? 'adaptive-diary');
-  const [fontId, setFontId] = useState<WritingFontId>(init.fontId ?? 'quicksand');
-  const [fontSize, setFontSize] = useState(17);
-  const [soundscapeId, setSoundscapeId] = useState<string>(init.soundscapeId ?? 'silence');
+  const diary = useDiary();
+  const existing = editingId ? diary.getEntry(editingId) : undefined;
+
+  const [loaded, setLoaded] = useState(false);
+  const [entry, setEntry] = useState<DiaryEntry | null>(existing ?? null);
+
+  const [templateId, setTemplateId] = useState<TemplateId>(
+    init.templateId ?? (diary.settings.defaultTemplateId as TemplateId) ?? 'adaptive-diary',
+  );
+  const [fontId, setFontId] = useState<WritingFontId>(
+    init.fontId ?? (diary.settings.defaultFontId as WritingFontId) ?? 'quicksand',
+  );
+  const [fontSize, setFontSize] = useState(diary.settings.defaultFontSize || 17);
+  const [soundscapeId, setSoundscapeId] = useState<string>(init.soundscapeId ?? diary.settings.defaultSoundscapeId ?? 'silence');
   const [customColor, setCustomColor] = useState<string | null>(init.customColor ?? null);
-  const [adaptiveEnabled, setAdaptiveEnabled] = useState(init.adaptiveEnabled ?? true);
+  const [adaptiveEnabled, setAdaptiveEnabled] = useState(init.adaptiveEnabled ?? diary.settings.adaptivePaletteEnabled ?? true);
   const [title, setTitle] = useState('');
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [mascotExpr, setMascotExpr] = useState<MascotExpression>('neutral-listening');
   const [hasTyped, setHasTyped] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
 
   const editorRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const entryRef = useRef<DiaryEntry | null>(null);
+  const dirtyRef = useRef(false);
+  const saveTimer = useRef<number | null>(null);
+  // serialize saves — concurrent persists would each see no entry id and
+  // create duplicate drafts
+  const saveChain = useRef<Promise<void>>(Promise.resolve());
+
   const font = writingFontById(fontId);
   const template = templateById(templateId);
 
-  // Palette: My Color uses the user's chosen background; otherwise template palette.
+  // ── Load existing entry (edit mode) ──────────────────────────────
+  useEffect(() => {
+    if (!editingId || !diary.ready) return;
+    const e = diary.getEntry(editingId);
+    if (!e || e.deletedAt) { setLoaded(true); return; }
+    entryRef.current = e;
+    setEntry(e);
+    setTitle(e.title);
+    setTemplateId(e.templateId);
+    setFontId(e.writingFont as WritingFontId);
+    setFontSize(e.writingFontSize);
+    setSoundscapeId(e.soundscapeId ?? 'silence');
+    setCustomColor(e.customColor);
+    setAdaptiveEnabled(e.adaptiveTemplateEnabled);
+    setHasTyped(!!e.plainText);
+    // populate editor after mount
+    requestAnimationFrame(() => {
+      if (editorRef.current) {
+        editorRef.current.innerHTML = e.contentHtml || '';
+        void hydrateAttachments(editorRef.current);
+      }
+    });
+    setLoaded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingId, diary.ready]);
+
+  // ── Palette ──────────────────────────────────────────────────────
   const paletteOverride = useMemo<PaletteOverride | undefined>(() => {
-    if (templateId === 'my-color' && customColor) {
-      return { bg: customColor };
-    }
+    if (templateId === 'my-color' && customColor) return { bg: customColor };
     return undefined;
   }, [templateId, customColor]);
   const palette = resolvePalette(template, paletteOverride);
 
-  // Gentle, local-only "mood" flavor for the mascot while AI is offline/absent.
-  // This is a placeholder visual state, NOT emotional analysis (Phase 5 replaces it).
+  // ── Gentle local mood flavor for the mascot (placeholder until Phase 5) ──
   useEffect(() => {
     if (!hasTyped) return;
     const text = editorRef.current?.innerText.toLowerCase() ?? '';
@@ -80,10 +128,168 @@ export function WritingScreen() {
   const applyFont = useCallback((id: WritingFontId) => {
     setFontId(id);
     setFontSize(writingFontById(id).defaultSize);
+    dirtyRef.current = true;
   }, []);
+
+  /* ── Persistence ─────────────────────────────────────────────── */
+
+  const buildEntry = useCallback((): DiaryEntry | null => {
+    const html = sanitizeEditorHtml(editorRef.current?.innerHTML ?? '');
+    const text = htmlToPlainText(html);
+    const isEmpty = !title.trim() && !text && !html.includes('data-attachment');
+    if (isEmpty && !entryRef.current) return null; // nothing worth persisting
+
+    const base: DiaryEntry = entryRef.current ?? {
+      id: '', title: '', contentHtml: '', plainText: '',
+      createdAt: '', updatedAt: '', createdLocalDate: '', creationTimezone: '',
+      status: 'draft', deletedAt: null, isFavorite: false, tags: [],
+      templateId: 'adaptive-diary', customColor: null, adaptiveTemplateEnabled: true,
+      writingFont: 'quicksand', writingFontSize: 17, soundscapeId: null,
+      contentRevision: 0, moodLabel: null,
+    };
+
+    return {
+      ...base,
+      title: title.trim(),
+      contentHtml: html,
+      plainText: text,
+      templateId,
+      customColor: templateId === 'my-color' ? customColor : null,
+      adaptiveTemplateEnabled: adaptiveEnabled,
+      writingFont: fontId,
+      writingFontSize: fontSize,
+      soundscapeId,
+      moodLabel: mascotExpr === 'neutral-listening' ? null : mascotExpr,
+    };
+  }, [title, templateId, customColor, adaptiveEnabled, fontId, fontSize, soundscapeId, mascotExpr]);
+
+  const doPersist = useCallback(async (opts?: { markSaved?: boolean }) => {
+    if (!dirtyRef.current && !opts?.markSaved) return;
+    const draft = buildEntry();
+    if (!draft) { setSaveState('idle'); return; }
+
+    setSaveState('saving');
+    try {
+      let saved: DiaryEntry;
+      if (entryRef.current?.id) {
+        saved = await diary.saveEntry({ ...draft, id: entryRef.current.id, status: opts?.markSaved ? 'saved' : entryRef.current.status });
+      } else {
+        saved = await diary.createEntry({
+          title: draft.title,
+          contentHtml: draft.contentHtml,
+          templateId: draft.templateId,
+          customColor: draft.customColor,
+          adaptiveTemplateEnabled: draft.adaptiveTemplateEnabled,
+          writingFont: draft.writingFont,
+          writingFontSize: draft.writingFontSize,
+          soundscapeId: draft.soundscapeId,
+          status: opts?.markSaved ? 'saved' : 'draft',
+        });
+        // carry over fields createEntry doesn't accept
+        saved = await diary.saveEntry({ ...saved, moodLabel: draft.moodLabel, tags: draft.tags });
+      }
+      entryRef.current = saved;
+      setEntry(saved);
+      dirtyRef.current = false;
+      setSaveState('saved');
+    } catch {
+      setSaveState('error');
+    }
+  }, [buildEntry, diary]);
+
+  const persist = useCallback((opts?: { markSaved?: boolean }) => {
+    const run = saveChain.current.then(() => doPersist(opts));
+    saveChain.current = run.catch(() => {});
+    return run;
+  }, [doPersist]);
+
+  // debounced autosave ~2.5s after meaningful changes (spec §24)
+  const scheduleSave = useCallback(() => {
+    dirtyRef.current = true;
+    setSaveState('pending');
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => { void persist(); }, 2500);
+  }, [persist]);
+
+  const flushSave = useCallback(async () => {
+    if (saveTimer.current) { window.clearTimeout(saveTimer.current); saveTimer.current = null; }
+    await persist();
+  }, [persist]);
+
+  // save on backgrounding / tab hide / before unload
+  useEffect(() => {
+    const onVis = () => { if (document.visibilityState === 'hidden') void flushSave(); };
+    const onBefore = () => { void flushSave(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('beforeunload', onBefore);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('beforeunload', onBefore);
+      void flushSave();
+    };
+  }, [flushSave]);
 
   const onEditorInput = () => {
     if (!hasTyped && (editorRef.current?.innerText.trim().length ?? 0) > 0) setHasTyped(true);
+    scheduleSave();
+  };
+
+  const onTitleChange = (v: string) => { setTitle(v); scheduleSave(); };
+
+  /* ── Photo attachment ────────────────────────────────────────── */
+
+  const onPickPhoto = async (file: File | undefined) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    // drain any in-flight save so we attach to the canonical entry id
+    await persist();
+    // ensure we have an entry id to attach to
+    if (!entryRef.current?.id) {
+      const html = sanitizeEditorHtml(editorRef.current?.innerHTML ?? '');
+      const text = htmlToPlainText(html);
+      if (!title.trim() && !text) return; // nothing to attach to yet
+      const created = await diary.createEntry({
+        title: title.trim(), contentHtml: html,
+        templateId, customColor: templateId === 'my-color' ? customColor : null,
+        adaptiveTemplateEnabled: adaptiveEnabled, writingFont: fontId,
+        writingFontSize: fontSize, soundscapeId, status: 'draft',
+      });
+      entryRef.current = created; setEntry(created);
+    }
+    const att: Attachment = await saveAttachment(entryRef.current.id, file, file.name);
+    const img = document.createElement('img');
+    img.setAttribute('data-attachment', att.id);
+    img.setAttribute('alt', 'photo');
+    document.execCommand('insertHTML', false, img.outerHTML);
+    if (editorRef.current) await hydrateAttachments(editorRef.current);
+    scheduleSave();
+  };
+
+  /* ── Done / back ─────────────────────────────────────────────── */
+
+  const finish = async (navigateAway = true) => {
+    await flushSave();
+    const final = entryRef.current;
+    const html = sanitizeEditorHtml(editorRef.current?.innerHTML ?? '');
+    const text = htmlToPlainText(html);
+    const isEmpty = !title.trim() && !text && !html.includes('data-attachment');
+    if (isEmpty && final && final.status === 'draft') {
+      // empty abandoned draft must not clutter the archive — remove it
+      await diary.purgeEntry(final.id);
+      entryRef.current = null;
+    } else if (final && final.status === 'draft' && !isEmpty) {
+      // mark saved on explicit Done
+      await diary.saveEntry({ ...final, status: 'saved', title: title.trim(), contentHtml: html, plainText: text });
+    }
+    if (!navigateAway) return;
+    if (editingId) navigate(-1);
+    else if (entryRef.current?.id) navigate(`/entry/${entryRef.current.id}`, { replace: true });
+    else navigate('/home');
+  };
+
+  const onBack = async () => {
+    // autosave draft, then leave — draft stays recoverable
+    await flushSave();
+    navigate(-1);
   };
 
   const formatButtons = [
@@ -96,9 +302,36 @@ export function WritingScreen() {
     { icon: <Redo2 className="h-4 w-4" />, cmd: 'redo', label: 'Redo' },
   ];
 
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const soundscape = soundscapeById(soundscapeId);
   const recommended = template.recommendedSoundscapes;
+
+  const statusLabel =
+    saveState === 'saving' ? 'Saving…'
+    : saveState === 'pending' ? 'Unsaved changes'
+    : saveState === 'error' ? "Couldn't save"
+    : saveState === 'saved' && entry
+      ? entry.status === 'draft' ? 'Draft saved' : 'Saved on this device'
+    : 'Draft';
+
+  if (editingId && !loaded) {
+    return <div className="pp-screen" />;
+  }
+  const trashedEntry = editingId ? diary.getEntry(editingId)?.deletedAt : null;
+  if (editingId && diary.ready && (!existing || trashedEntry) && !entry) {
+    return (
+      <div className="pp-screen">
+        <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4">
+          <header className="flex items-center gap-3 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+            <button onClick={() => navigate(-1)} aria-label="Back" className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pp-line)] bg-[var(--pp-surface)]/90 text-[var(--pp-ink-soft)]"><ArrowLeft className="h-4 w-4" /></button>
+          </header>
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <p className="text-[16px] font-bold text-[var(--pp-ink)]">Page not found</p>
+            <p className="mt-1 text-[13px] text-[var(--pp-ink-faint)]">This entry doesn't exist or was permanently deleted.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pp-screen fixed inset-0 z-40 flex flex-col overflow-hidden">
@@ -106,23 +339,34 @@ export function WritingScreen() {
         {/* ── Minimal top bar ─────────────────────────────── */}
         <header className="relative z-20 flex items-center justify-between px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
           <button
-            onClick={() => navigate(-1)}
+            onClick={() => void onBack()}
             aria-label="Back"
             className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pp-line)] bg-[var(--pp-surface)]/90 text-[var(--pp-ink-soft)] shadow-[var(--pp-shadow-sm)] transition-transform active:scale-95"
           >
             <ArrowLeft className="h-4.5 w-4.5" />
           </button>
           <div className="text-center">
-            <DecoLabel>{isEditing ? 'Editing' : 'New page'}</DecoLabel>
-            <p className="text-[12px] font-bold text-[var(--pp-ink-soft)]">{today}</p>
+            <DecoLabel>{editingId ? 'Editing' : 'New page'}</DecoLabel>
+            <p className="text-[12px] font-bold text-[var(--pp-ink-soft)]">
+              {entry?.createdLocalDate
+                ? new Date(`${entry.createdLocalDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+                : new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            </p>
           </div>
           <div className="flex items-center gap-2">
-            {/* Honest status: no fake "Saved" — persistence lands in Phase 2 */}
-            <span className="rounded-full border border-[var(--pp-line)] bg-[var(--pp-surface)]/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--pp-ink-faint)]">
-              Draft
+            <span
+              className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
+                saveState === 'error'
+                  ? 'border-[#e58aa0] bg-[#fdeef1] text-[#b0493e]'
+                  : 'border-[var(--pp-line)] bg-[var(--pp-surface)]/90 text-[var(--pp-ink-faint)]'
+              }`}
+              title={saveState === 'error' ? 'Tap to retry' : undefined}
+              onClick={saveState === 'error' ? () => void persist() : undefined}
+            >
+              {statusLabel}
             </span>
             <button
-              onClick={() => navigate(-1)}
+              onClick={() => void finish(true)}
               className="flex h-9 items-center gap-1 rounded-full bg-[var(--pp-petal)] px-3.5 text-[13px] font-bold text-[var(--pp-ink)] shadow-[var(--pp-shadow-petal)] transition-transform active:scale-95"
             >
               <Check className="h-4 w-4" /> Done
@@ -136,7 +380,7 @@ export function WritingScreen() {
             {/* title */}
             <input
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => onTitleChange(e.target.value)}
               placeholder="Title (optional)"
               className="w-full bg-transparent px-5 pb-1 pt-4 text-[19px] font-bold text-[var(--pp-ink)] placeholder:font-medium placeholder:text-[var(--pp-ink-faint)] focus:outline-none"
               style={{ fontFamily: font.cssFamily }}
@@ -164,19 +408,35 @@ export function WritingScreen() {
                 type="button"
                 title={b.label}
                 aria-label={b.label}
-                onMouseDown={(e) => { e.preventDefault(); exec(b.cmd); }}
+                onMouseDown={(e) => { e.preventDefault(); exec(b.cmd); scheduleSave(); }}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--pp-ink-soft)] transition-colors hover:bg-[var(--pp-petal-soft)] hover:text-[var(--pp-ink)]"
               >
                 {b.icon}
               </button>
             ))}
+            <button
+              type="button"
+              title="Add photo"
+              aria-label="Add photo"
+              onMouseDown={(e) => { e.preventDefault(); fileRef.current?.click(); }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--pp-ink-soft)] transition-colors hover:bg-[var(--pp-petal-soft)] hover:text-[var(--pp-ink)]"
+            >
+              <ImagePlus className="h-4 w-4" />
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => { void onPickPhoto(e.target.files?.[0]); e.target.value = ''; }}
+            />
             <span className="mx-1 h-5 w-px bg-[var(--pp-line)]" />
             <button
               type="button"
               title="Smaller text"
               aria-label="Decrease font size"
-              onClick={() => setFontSize((s) => Math.max(14, s - 1))}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[13px] font-bold text-[var(--pp-ink-soft)] hover:bg-[var(--pp-petal-soft)]"
+              onClick={() => { setFontSize((s) => Math.max(14, s - 1)); scheduleSave(); }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-[var(--pp-ink-soft)] hover:bg-[var(--pp-petal-soft)]"
             >
               A−
             </button>
@@ -184,8 +444,8 @@ export function WritingScreen() {
               type="button"
               title="Larger text"
               aria-label="Increase font size"
-              onClick={() => setFontSize((s) => Math.min(30, s + 1))}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[15px] font-bold text-[var(--pp-ink-soft)] hover:bg-[var(--pp-petal-soft)]"
+              onClick={() => { setFontSize((s) => Math.min(30, s + 1)); scheduleSave(); }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[15px] font-bold text-[var(--pp-ink-soft)] hover:bg-[var(--pp-petal-soft)]"
             >
               A+
             </button>
@@ -248,9 +508,9 @@ export function WritingScreen() {
                 key={t.id}
                 onClick={() => {
                   setTemplateId(t.id);
-                  // Adopt the template's recommended font unless user overrides later
                   if (init.fontId == null) setFontId(t.defaultFont as WritingFontId);
                   setSheet(null);
+                  scheduleSave();
                 }}
                 className={`relative overflow-hidden rounded-[var(--pp-radius-md)] border-2 p-2.5 text-left transition-all ${
                   active ? 'border-[var(--pp-petal-deep)] shadow-[var(--pp-shadow-md)]' : 'border-[var(--pp-line)] hover:border-[var(--pp-petal)]'
@@ -278,7 +538,7 @@ export function WritingScreen() {
             type="checkbox"
             checked={adaptiveEnabled && template.allowsAdaptivePalette}
             disabled={!template.allowsAdaptivePalette}
-            onChange={(e) => setAdaptiveEnabled(e.target.checked)}
+            onChange={(e) => { setAdaptiveEnabled(e.target.checked); scheduleSave(); }}
             className="h-5 w-5 accent-[var(--pp-petal-deep)]"
           />
         </label>
@@ -290,7 +550,7 @@ export function WritingScreen() {
             <SheetOption
               key={f.id}
               selected={fontId === f.id}
-              onClick={() => { applyFont(f.id); setSheet(null); }}
+              onClick={() => { applyFont(f.id); setSheet(null); scheduleSave(); }}
               title={f.label}
               subtitle={f.sample}
               preview={
@@ -315,7 +575,7 @@ export function WritingScreen() {
             <SheetOption
               key={s.id}
               selected={soundscapeId === s.id}
-              onClick={() => { setSoundscapeId(s.id); setSheet(null); }}
+              onClick={() => { setSoundscapeId(s.id); setSheet(null); scheduleSave(); }}
               title={s.name}
               subtitle={s.id === 'silence' ? 'Write in quiet' : recommended.includes(s.id) ? 'Recommended' : undefined}
               preview={
@@ -333,7 +593,7 @@ export function WritingScreen() {
           {MY_COLOR_SWATCHES.map((c) => (
             <button
               key={c}
-              onClick={() => setCustomColor(c)}
+              onClick={() => { setCustomColor(c); setTemplateId('my-color'); scheduleSave(); }}
               className={`aspect-square rounded-full border-2 transition-transform hover:scale-105 ${
                 customColor === c ? 'border-[var(--pp-ink)]' : 'border-transparent'
               }`}
@@ -346,7 +606,7 @@ export function WritingScreen() {
           <input
             type="color"
             value={customColor ?? '#f7ead9'}
-            onChange={(e) => setCustomColor(e.target.value)}
+            onChange={(e) => { setCustomColor(e.target.value); setTemplateId('my-color'); scheduleSave(); }}
             className="h-9 w-12 cursor-pointer rounded-lg border border-[var(--pp-line)] bg-transparent p-1"
             aria-label="Custom color picker"
           />
@@ -356,7 +616,7 @@ export function WritingScreen() {
           Your color stays fixed while you write. Companion expressions may still react;
           colors will not change on their own in this mode.
         </p>
-        <PetalButton size="md" className="mt-3 w-full" onClick={() => setSheet(null)}>
+        <PetalButton size="md" className="mt-3 w-full" onClick={() => { setSheet(null); scheduleSave(); }}>
           Done
         </PetalButton>
       </BottomSheet>

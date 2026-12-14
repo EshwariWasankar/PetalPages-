@@ -3,20 +3,23 @@ import { useNavigate } from 'react-router';
 import { Mascot } from '../../components/mascot/Mascot';
 import { DecoLayer, Petal, Sparkle } from '../../components/decorations/Decorations';
 import { DecoLabel } from '../../components/ui/PetalButton';
+import { useDiary } from '../state/DiaryContext';
 
 /**
- * Splash — short branded welcome. No fake progress: we simply give bundled
- * assets a moment to decode, then transition (real init lands in Phase 2).
+ * Splash — short branded welcome, then routes to onboarding on first
+ * run or Home afterwards, based on the persisted onboarding flag.
  */
 export function SplashScreen() {
   const navigate = useNavigate();
+  const diary = useDiary();
 
   useEffect(() => {
-    // Wait for fonts + first mascot frame, then go. Not a simulated loader.
-    const go = () => navigate('/home', { replace: true });
+    if (!diary.ready) return;
+    const go = () =>
+      navigate(diary.settings.onboardingComplete ? '/home' : '/onboarding', { replace: true });
     const timer = window.setTimeout(go, 1400);
     return () => window.clearTimeout(timer);
-  }, [navigate]);
+  }, [navigate, diary.ready, diary.settings.onboardingComplete]);
 
   return (
     <div className="pp-screen relative flex flex-col items-center justify-center overflow-hidden">

@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router';
+import { DiaryProvider } from './state/DiaryContext';
 import { SplashScreen } from './screens/SplashScreen';
 import { OnboardingScreen } from './screens/OnboardingScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
@@ -16,6 +17,7 @@ import { NotFoundScreen } from './screens/NotFoundScreen';
 export default function App() {
   return (
     <BrowserRouter>
+      <DiaryProvider>
       <div className="pp-app">
         <Routes>
           <Route path="/" element={<SplashScreen />} />
@@ -44,6 +46,7 @@ export default function App() {
           <Route path="*" element={<NotFoundScreen />} />
         </Routes>
       </div>
+      </DiaryProvider>
     </BrowserRouter>
   );
 }

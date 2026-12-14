@@ -1,49 +1,54 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Search, Star } from 'pixelarticons/react';
+import { Pencil, Search, Star } from 'pixelarticons/react';
 import { BottomNav } from '../../components/navigation/BottomNav';
 import { EntryCard } from '../../components/diary/EntryCard';
 import { Mascot } from '../../components/mascot/Mascot';
 import { FilterChip, ScreenHeader } from '../../components/ui/primitives';
 import { PxBook, PxNotebook, PxStar4 } from '../../components/templates/pixel';
-import { TEMPLATE_LIST } from '../../domain/constants/templates';
-import { DEMO_ENTRIES } from '../fixtures/demoEntries';
+import { TEMPLATE_LIST, type TemplateId } from '../../domain/constants/templates';
+import { useDiary } from '../state/DiaryContext';
+import { toCardData } from '../utils/entryDisplay';
 
-type Filter = 'all' | 'favorites' | TemplateIdFilter;
-type TemplateIdFilter = (typeof TEMPLATE_LIST)[number]['id'];
+type Filter = 'all' | 'favorites' | TemplateId;
 
 /**
- * Archive — searchable/filterable list of all entries.
- * ⚠️ Renders DEMO_ENTRIES fixture until the entries repository lands (Phase 2).
+ * Archive — searchable/filterable list of all saved entries, plus a
+ * drafts strip for unfinished pages. Fully local (IndexedDB in dev).
  */
 export function ArchiveScreen() {
   const navigate = useNavigate();
+  const diary = useDiary();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [sortAsc, setSortAsc] = useState(false);
 
   const usedTemplates = useMemo(
-    () => TEMPLATE_LIST.filter((t) => DEMO_ENTRIES.some((e) => e.templateId === t.id)),
-    [],
+    () => TEMPLATE_LIST.filter((t) => diary.entries.some((e) => e.templateId === t.id)),
+    [diary.entries],
   );
 
   const entries = useMemo(() => {
-    let list = DEMO_ENTRIES.filter((e) => {
-      if (filter === 'favorites' && !e.favorite) return false;
+    let list = diary.entries.filter((e) => {
+      if (filter === 'favorites' && !e.isFavorite) return false;
       if (filter !== 'all' && filter !== 'favorites' && e.templateId !== filter) return false;
       if (query) {
         const q = query.toLowerCase();
-        return e.title.toLowerCase().includes(q) || e.preview.toLowerCase().includes(q);
+        return (
+          e.title.toLowerCase().includes(q) ||
+          e.plainText.toLowerCase().includes(q) ||
+          e.tags.some((t) => t.includes(q))
+        );
       }
       return true;
     });
     list = [...list].sort((a, b) =>
       sortAsc
         ? a.createdLocalDate.localeCompare(b.createdLocalDate)
-        : b.createdLocalDate.localeCompare(a.createdLocalDate),
+        : b.createdAt.localeCompare(a.createdAt),
     );
     return list;
-  }, [query, filter, sortAsc]);
+  }, [diary.entries, query, filter, sortAsc]);
 
   return (
     <div className="pp-screen">
@@ -100,30 +105,59 @@ export function ArchiveScreen() {
           </button>
         </div>
 
+        {/* drafts strip */}
+        {diary.drafts.length > 0 && (
+          <div className="mb-3">
+            <p className="mb-1.5 px-1 text-[11px] font-bold uppercase tracking-widest text-[var(--pp-ink-faint)]">
+              Unfinished drafts · {diary.drafts.length}
+            </p>
+            <div className="pp-no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+              {diary.drafts.map((d) => (
+                <button
+                  key={d.id}
+                  onClick={() => navigate(`/write/${d.id}`)}
+                  className="flex shrink-0 items-center gap-2 rounded-full border border-dashed border-[var(--pp-line-strong)] bg-[var(--pp-surface)]/90 py-1.5 pl-2 pr-3.5 text-[12px] font-bold text-[var(--pp-ink-soft)]"
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--pp-petal-soft)] text-[var(--pp-petal-deep)]">
+                    <Pencil width={11} height={11} />
+                  </span>
+                  {d.title || 'Untitled'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <p className="mb-3 px-1 text-[11.5px] font-semibold text-[var(--pp-ink-faint)]">
           {entries.length} {entries.length === 1 ? 'page' : 'pages'}
-          <span className="ml-2 font-normal">· sample pages for preview</span>
+          {diary.drafts.length > 0 && ` · ${diary.drafts.length} draft${diary.drafts.length === 1 ? '' : 's'}`}
         </p>
 
         <div className="flex-1 space-y-2.5 overflow-y-auto pb-2">
           {entries.length === 0 ? (
             <div className="rounded-[var(--pp-radius-lg)] border border-dashed border-[var(--pp-line-strong)] bg-[var(--pp-surface)]/70 px-6 py-12 text-center">
-              <p className="text-[15px] font-bold text-[var(--pp-ink)]">No pages match</p>
-              <p className="mt-1 text-[13px] text-[var(--pp-ink-faint)]">Try a different search or filter.</p>
+              <p className="text-[15px] font-bold text-[var(--pp-ink)]">
+                {diary.entries.length === 0 ? 'No pages yet' : 'No pages match'}
+              </p>
+              <p className="mt-1 text-[13px] text-[var(--pp-ink-faint)]">
+                {diary.entries.length === 0
+                  ? 'Your first entry is just a tap away.'
+                  : 'Try a different search or filter.'}
+              </p>
+              {diary.entries.length === 0 && (
+                <button
+                  onClick={() => navigate('/new')}
+                  className="mt-4 rounded-full bg-[var(--pp-petal)] px-5 py-2.5 text-[13px] font-bold text-[var(--pp-ink)] shadow-[var(--pp-shadow-petal)]"
+                >
+                  Write your first page
+                </button>
+              )}
             </div>
           ) : (
             entries.map((e) => (
               <EntryCard
                 key={e.id}
-                entry={{
-                  id: e.id,
-                  title: e.title,
-                  preview: e.preview,
-                  dateLabel: e.dateLabel,
-                  moodLabel: e.mood,
-                  templateId: e.templateId,
-                  favorite: e.favorite,
-                }}
+                entry={toCardData(e)}
                 onClick={() => navigate(`/entry/${e.id}`)}
               />
             ))
