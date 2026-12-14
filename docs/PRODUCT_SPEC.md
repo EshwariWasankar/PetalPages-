@@ -940,3 +940,17 @@ Pixel artwork is now a first-class visual identity layer, not background garnish
 5. **Sheets/dialogs** carry `SheetDecor` vignettes matched to their purpose; destructive dialogs stay visually quiet.
 6. **Paper texture** covers the entire PaperSurface uniformly (editor-level patch removed); writing column caps at `max-w-2xl` centered on desktop.
 7. **Animation** stays gentle (petal drift, steam, cloud drift, twinkle, flutter) and is disabled globally under `prefers-reduced-motion`.
+
+---
+
+## Phase 4.1 delivery note (ambient animations)
+
+Delivered per §593 "subtle animations" and the Phase-4.1 refinement request:
+per-template animated pixel compositions on the paper edge (Sakura petal
+drift, Café steam, Cloud float+twinkle, Vintage letter-rise, Adaptive/My
+Color accents), animated template-preview mini-scenes with off-screen
+pause, and restrained screen micro-animations (Home sparkles, Calendar
+butterfly, Archive empty-state notebook, Splash bloom). Governed by a
+persisted **Ambient animations** setting (default ON), `prefers-reduced-motion`,
+and tab-visibility gating; stationary artwork remains when disabled.
+Implementation detail: `docs/IMPLEMENTATION_STATUS.md` → "Phase 4.1".

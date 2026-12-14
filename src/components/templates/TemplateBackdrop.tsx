@@ -7,6 +7,7 @@ import type { PaletteOverride } from '../../domain/palette/palettes';
 export type { PaletteOverride } from '../../domain/palette/palettes';
 import { DecoLayer, LaceStrip, Petal, WashiTape, BlossomSprig, PixelFlower } from '../decorations/Decorations';
 import { PaperDecorInside, PaperEdgeDecor } from './PaperDecor';
+import { useAmbientAnimations } from '../../app/state/DiaryContext';
 import {
   PxBlossom, PxButterfly, PxLeaf, PxCoffee, PxSteam, PxCroissant, PxCookie,
   PxBean, PxPot, PxCloud, PxMoon, PxStar, PxSparkle, PxEnvelope, PxSeal,
@@ -55,23 +56,17 @@ function BranchCluster({ flip = false, className = '' }: { flip?: boolean; class
   );
 }
 
+// Phase 4.1: petals confined to the outer edge gutters — no full-screen shower.
 const PETAL_DRIFTS = [
-  { left: '6%', delay: '0s', dur: '11s', size: 16, x: '30px' },
-  { left: '18%', delay: '2.4s', dur: '13s', size: 11, x: '-18px' },
-  { left: '34%', delay: '5s', dur: '12s', size: 14, x: '22px' },
-  { left: '58%', delay: '1.2s', dur: '14s', size: 12, x: '-26px' },
-  { left: '74%', delay: '3.6s', dur: '11.5s', size: 15, x: '18px' },
-  { left: '88%', delay: '6.2s', dur: '12.5s', size: 10, x: '-14px' },
-  { left: '45%', delay: '7.8s', dur: '15s', size: 9, x: '30px' },
-  { left: '92%', delay: '9s', dur: '10s', size: 13, x: '-20px' },
+  { left: '4%', delay: '0s', dur: '12s', size: 14, x: '18px' },
+  { left: '9%', delay: '4.5s', dur: '13s', size: 11, x: '-14px' },
+  { left: '91%', delay: '2.2s', dur: '11.5s', size: 15, x: '-20px' },
+  { left: '96%', delay: '6.8s', dur: '12.5s', size: 10, x: '16px' },
 ];
 
 const PIXEL_PETAL_DRIFTS = [
-  { left: '12%', delay: '1.1s', dur: '12s' },
-  { left: '27%', delay: '4.2s', dur: '14s' },
-  { left: '49%', delay: '0.6s', dur: '11s' },
-  { left: '67%', delay: '6.8s', dur: '13s' },
-  { left: '83%', delay: '3.1s', dur: '12.5s' },
+  { left: '6%', delay: '1.1s', dur: '13s' },
+  { left: '94%', delay: '5.4s', dur: '12s' },
 ];
 
 function PetalDrift() {
@@ -110,20 +105,21 @@ function PetalDrift() {
 }
 
 function SakuraDecor() {
+  const ambient = useAmbientAnimations();
   return (
     <>
-      <PetalDrift />
+      {ambient && <PetalDrift />}
       <BranchCluster className="-left-5 top-4" />
       <BranchCluster flip className="-right-5 top-8" />
       {/* scattered blossoms near corners */}
-      <PxBlossom small className="absolute left-[22%] top-[16%] opacity-80" style={{ animation: 'pp-float-soft 5s ease-in-out infinite' }} />
-      <PxBlossom small className="absolute right-[26%] top-[12%] opacity-70" style={{ animation: 'pp-float-soft 6s ease-in-out 1.2s infinite' }} />
+      <PxBlossom small className="absolute left-[22%] top-[16%] opacity-80" style={ambient ? { animation: 'pp-float-soft 5s ease-in-out infinite' } : undefined} />
+      <PxBlossom small className="absolute right-[26%] top-[12%] opacity-70" style={ambient ? { animation: 'pp-float-soft 6s ease-in-out 1.2s infinite' } : undefined} />
       <PxBlossom small className="absolute bottom-[14%] left-[8%] opacity-60" />
       <PxLeaf className="absolute bottom-[20%] right-[10%] opacity-70" />
-      {/* butterfly */}
+      {/* butterfly — static when ambient motion is off */}
       <div
         className="absolute left-[36%] top-[34%]"
-        style={{ animation: 'pp-flutter 9s ease-in-out infinite' }}
+        style={ambient ? { animation: 'pp-flutter 9s ease-in-out infinite' } : undefined}
       >
         <PxButterfly px={3} />
       </div>
@@ -139,6 +135,7 @@ const GINGHAM = (c: string) =>
   `repeating-linear-gradient(0deg, ${c} 0 7px, transparent 7px 14px), repeating-linear-gradient(90deg, ${c} 0 7px, transparent 7px 14px)`;
 
 function CafeDecor({ accent }: { accent: string }) {
+  const ambient = useAmbientAnimations();
   return (
     <>
       {/* gingham washi strip across the top */}
@@ -158,15 +155,17 @@ function CafeDecor({ accent }: { accent: string }) {
       />
       {/* coffee station — bottom right */}
       <div className="absolute bottom-5 right-3 flex flex-col items-end">
-        <div className="relative mb-1 mr-3 flex gap-1.5">
-          {[0, 1, 2].map((i) => (
-            <PxSteam
-              key={i} px={2}
-              className="pp-steam-rise"
-              style={{ animation: `pp-steam-rise 2.6s ease-out ${i * 0.7}s infinite` }}
-            />
-          ))}
-        </div>
+        {ambient && (
+          <div className="relative mb-1 mr-3 flex gap-1.5">
+            {[0, 1, 2].map((i) => (
+              <PxSteam
+                key={i} px={2}
+                className="pp-steam-rise"
+                style={{ animation: `pp-steam-rise 2.6s ease-out ${i * 0.7}s infinite` }}
+              />
+            ))}
+          </div>
+        )}
         <PxCoffee px={4} />
       </div>
       {/* beans scattered */}
@@ -203,17 +202,20 @@ function CloudBorder({ position }: { position: 'top' | 'bottom' }) {
 }
 
 function CloudDecor() {
+  const ambient = useAmbientAnimations();
+  const drift = (dur: string, rev = false) =>
+    ambient ? { animation: `pp-cloud-drift ${dur} ease-in-out infinite ${rev ? 'alternate-reverse' : 'alternate'}` } : undefined;
   return (
     <>
       <CloudBorder position="top" />
       <CloudBorder position="bottom" />
-      <div className="absolute left-[5%] top-[12%]" style={{ animation: 'pp-cloud-drift 26s ease-in-out infinite alternate' }}>
+      <div className="absolute left-[5%] top-[12%]" style={drift('26s')}>
         <PxCloud px={5} />
       </div>
-      <div className="absolute right-[3%] top-[36%]" style={{ animation: 'pp-cloud-drift 32s ease-in-out infinite alternate-reverse' }}>
+      <div className="absolute right-[3%] top-[36%]" style={drift('32s', true)}>
         <PxCloud px={3.4} />
       </div>
-      <div className="absolute left-[34%] top-[62%]" style={{ animation: 'pp-cloud-drift 38s ease-in-out infinite alternate' }}>
+      <div className="absolute left-[34%] top-[62%]" style={drift('38s')}>
         <PxCloud px={2.6} />
       </div>
       <div className="absolute right-[16%] top-[7%]">
@@ -223,7 +225,7 @@ function CloudDecor() {
         { top: '16%', left: '24%' }, { top: '26%', left: '70%' }, { top: '50%', left: '14%' },
         { top: '66%', left: '82%' }, { top: '40%', left: '48%' }, { top: '8%', left: '55%' },
       ].map((s, i) => (
-        <div key={i} className="absolute" style={{ top: s.top, left: s.left, animation: `pp-twinkle-soft ${2.4 + i * 0.6}s ease-in-out ${i * 0.5}s infinite` }}>
+        <div key={i} className="absolute" style={ambient ? { top: s.top, left: s.left, animation: `pp-twinkle-soft ${2.4 + i * 0.6}s ease-in-out ${i * 0.5}s infinite` } : { top: s.top, left: s.left, opacity: 0.6 }}>
           {i % 2 === 0 ? <PxStar px={2} /> : <PxSparkle px={2} />}
         </div>
       ))}
@@ -272,6 +274,7 @@ function VintageDecor({ accent }: { accent: string }) {
 }
 
 function MinimalDecor({ accent }: { accent: string }) {
+  const ambient = useAmbientAnimations();
   return (
     <>
       <div
@@ -282,16 +285,16 @@ function MinimalDecor({ accent }: { accent: string }) {
         className="absolute -bottom-20 -right-14 h-64 w-64 rounded-full opacity-30 blur-2xl"
         style={{ background: 'var(--pp-petal-soft)' }}
       />
-      <div className="absolute right-6 top-8 opacity-60" style={{ animation: 'pp-float-soft 5s ease-in-out infinite' }}>
+      <div className="absolute right-6 top-8 opacity-60" style={ambient ? { animation: 'pp-float-soft 5s ease-in-out infinite' } : undefined}>
         <PixelFlower size={18} />
       </div>
-      <div className="absolute left-8 top-[38%] opacity-60" style={{ animation: 'pp-float-soft 6.5s ease-in-out 1s infinite' }}>
+      <div className="absolute left-8 top-[38%] opacity-60" style={ambient ? { animation: 'pp-float-soft 6.5s ease-in-out 1s infinite' } : undefined}>
         <PxBlossom small px={2} />
       </div>
-      <div className="absolute left-8 bottom-10 opacity-50" style={{ animation: 'pp-float-soft 6s ease-in-out 0.6s infinite' }}>
+      <div className="absolute left-8 bottom-10 opacity-50" style={ambient ? { animation: 'pp-float-soft 6s ease-in-out 0.6s infinite' } : undefined}>
         <Petal size={12} color={accent} />
       </div>
-      <div className="absolute right-10 bottom-[24%] opacity-60" style={{ animation: 'pp-twinkle-soft 4s ease-in-out infinite' }}>
+      <div className="absolute right-10 bottom-[24%] opacity-60" style={ambient ? { animation: 'pp-twinkle-soft 4s ease-in-out infinite' } : undefined}>
         <PxSparkle px={2} />
       </div>
     </>

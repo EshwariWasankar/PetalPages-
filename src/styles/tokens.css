@@ -227,6 +227,55 @@ body {
   50% { opacity: 1; }
 }
 
+/* ── Phase 4.1 ambient scenes (calm, edge-confined, transform/opacity only) ── */
+
+/* Single petal: detach → sway → fade. Duration set per-instance (6–9s). */
+@keyframes pp-petal-fall {
+  0%   { transform: translate3d(0, -8px, 0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 0.85; }
+  35%  { transform: translate3d(7px, 34%, 0) rotate(70deg); opacity: 0.75; }
+  65%  { transform: translate3d(-6px, 66%, 0) rotate(150deg); opacity: 0.6; }
+  100% { transform: translate3d(5px, 104%, 0) rotate(230deg); opacity: 0; }
+}
+
+/* Gentle border-cloud float — ~10s loop, few px of travel. */
+@keyframes pp-cloud-float {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(5px, -4px); }
+}
+
+/* Vintage letter: hidden inside envelope most of the cycle, rises briefly. */
+@keyframes pp-letter-rise {
+  0%, 50%  { transform: translateY(72%); opacity: 0; }
+  58%      { opacity: 1; }
+  66%, 86% { transform: translateY(-34%); opacity: 1; }
+  95%, 100%{ transform: translateY(72%); opacity: 0; }
+}
+
+/* Restrained bloom for flowers / splash accent. */
+@keyframes pp-bloom {
+  0%, 100% { transform: scale(0.72) rotate(-5deg); opacity: 0.7; }
+  50%      { transform: scale(1.06) rotate(4deg); opacity: 1; }
+}
+
+/* Small pastel heart drifting upward gently. */
+@keyframes pp-heart-float {
+  0%, 100% { transform: translateY(0) rotate(-8deg); opacity: 0.45; }
+  50%      { transform: translateY(-6px) rotate(8deg); opacity: 0.9; }
+}
+
+/* Notebook closed ⇄ open crossfade for the Archive empty state. */
+@keyframes pp-notebook-open {
+  0%, 40%   { opacity: 1; }
+  50%, 90%  { opacity: 0; }
+  100%      { opacity: 1; }
+}
+
+/* Pause every descendant animation (preview cards scrolled off-screen). */
+.pp-preview-paused, .pp-preview-paused * {
+  animation-play-state: paused !important;
+}
+
 /* Editor placeholder (Tiptap Placeholder extension marks the empty paragraph) */
 .pp-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

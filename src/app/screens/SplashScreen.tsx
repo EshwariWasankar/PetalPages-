@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router';
 import { Mascot } from '../../components/mascot/Mascot';
 import { DecoLayer, Petal, Sparkle } from '../../components/decorations/Decorations';
 import { DecoLabel } from '../../components/ui/PetalButton';
-import { useDiary } from '../state/DiaryContext';
+import { PxBlossom5 } from '../../components/templates/pixel';
+import { useDiary, useAmbientAnimations } from '../state/DiaryContext';
 
 /**
  * Splash — short branded welcome, then routes to onboarding on first
@@ -12,6 +13,7 @@ import { useDiary } from '../state/DiaryContext';
 export function SplashScreen() {
   const navigate = useNavigate();
   const diary = useDiary();
+  const ambient = useAmbientAnimations();
 
   useEffect(() => {
     if (!diary.ready) return;
@@ -65,6 +67,15 @@ export function SplashScreen() {
           <p className="mt-2 max-w-[240px] text-[13px] font-medium leading-relaxed text-[var(--pp-ink-soft)]">
             A cozy little diary with a companion who listens.
           </p>
+          {ambient && (
+            <div
+              className="absolute -bottom-3 -right-2"
+              style={{ animation: 'pp-bloom 4s ease-in-out infinite' }}
+              aria-hidden="true"
+            >
+              <PxBlossom5 px={1.8} />
+            </div>
+          )}
         </div>
       </div>
     </div>

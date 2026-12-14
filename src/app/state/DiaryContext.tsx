@@ -3,6 +3,10 @@ import type { DiaryEntry, NewEntryInput } from '../../domain/models/DiaryEntry';
 import * as repo from '../../database/entryRepository';
 import { loadSettings, saveSettings, DEFAULT_SETTINGS, type AppSettings } from '../../database/settingsStore';
 
+/** Whether ambient decorative animations may play (settings + OS motion). */
+const AmbientContext = createContext(true);
+export const useAmbientAnimations = () => useContext(AmbientContext);
+
 interface DiaryContextValue {
   ready: boolean;
   entries: DiaryEntry[];          // all non-deleted saved entries, newest first
@@ -29,6 +33,25 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [all, setAll] = useState<DiaryEntry[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [osReducedMotion, setOsReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
+  );
+  const [tabHidden, setTabHidden] = useState(() => typeof document !== 'undefined' && document.hidden);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!mq) return;
+    const onChange = (e: MediaQueryListEvent) => setOsReducedMotion(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  // Pause ambient animation while the app/tab is hidden.
+  useEffect(() => {
+    const onVis = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -139,7 +162,13 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
     };
   }, [ready, all, settings, upsert, refresh]);
 
-  return <DiaryContext.Provider value={value}>{children}</DiaryContext.Provider>;
+  const ambientEnabled = settings.ambientMotion && !settings.reduceMotion && !osReducedMotion && !tabHidden;
+
+  return (
+    <AmbientContext.Provider value={ambientEnabled}>
+      <DiaryContext.Provider value={value}>{children}</DiaryContext.Provider>
+    </AmbientContext.Provider>
+  );
 }
 
 export function useDiary(): DiaryContextValue {

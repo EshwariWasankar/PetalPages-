@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TemplateBackdrop, resolvePalette, type PaletteOverride } from './TemplateBackdrop';
 import { templateById, type TemplateId, type WritingTemplate } from '../../domain/constants/templates';
 import { LaceStrip, WashiTape } from '../decorations/Decorations';
+import { useAmbientAnimations } from '../../app/state/DiaryContext';
+import { PxLetter } from './pixel';
 import {
   PxBlossom, PxBlossom5, PxPetal, PxLeaf, PxButterfly,
   PxMug, PxSteam, PxCroissant, PxCookie, PxBean, PxCafeSign,
-  PxCloud2, PxSleepyCloud, PxMoon2, PxHangStar, PxStar4, PxStar, PxSparkle,
+  PxCloud, PxCloud2, PxSleepyCloud, PxMoon2, PxHangStar, PxStar4, PxStar, PxSparkle,
   PxEnvelope, PxSeal, PxPressedFlower, PxStamp, PxRibbon,
   PxFlower, PxHeart, PxPaperclip, PxPencil, PxNotebook,
 } from './pixel';
@@ -31,6 +33,7 @@ function MiniPaper({ palette }: { palette: WritingTemplate['palette'] }) {
 }
 
 function SakuraScene() {
+  const ambient = useAmbientAnimations();
   return (
     <>
       {/* blossom branch across the top-left of the paper */}
@@ -52,11 +55,23 @@ function SakuraScene() {
       <div className="absolute" style={{ left: '30%', bottom: '8%', transform: 'rotate(-14deg)' }}>
         <WashiTape width={40} color="rgba(244,183,203,0.55)" rotate={0} />
       </div>
+      {/* Phase 4.1: petals drifting near the branch corner */}
+      {ambient && (
+        <div className="absolute right-[4%] top-[30%] h-8 w-8" style={{ animation: 'pp-petal-fall 7s linear 1s infinite' }}>
+          <PxPetal px={1.5} />
+        </div>
+      )}
+      {ambient && (
+        <div className="absolute right-[16%] top-[52%] h-8 w-8" style={{ animation: 'pp-petal-fall 8s linear 3.4s infinite' }}>
+          <PxBlossom small px={1.3} />
+        </div>
+      )}
     </>
   );
 }
 
 function CafeScene() {
+  const ambient = useAmbientAnimations();
   return (
     <>
       {/* steaming mug + croissant, top-left */}
@@ -86,11 +101,18 @@ function CafeScene() {
       <div className="absolute" style={{ right: '30%', top: '10%', transform: 'rotate(12deg)' }}>
         <WashiTape width={34} color="rgba(210,163,81,0.5)" rotate={0} />
       </div>
+      {/* Phase 4.1: second steam trail for the café corner */}
+      {ambient && (
+        <div className="absolute left-[16%] top-[4%]" style={{ animation: 'pp-steam-rise 3.6s ease-out 0.9s infinite', opacity: 0 }}>
+          <PxSteam px={1.4} />
+        </div>
+      )}
     </>
   );
 }
 
 function CloudScene() {
+  const ambient = useAmbientAnimations();
   return (
     <>
       {/* cloud cluster top-left */}
@@ -113,11 +135,23 @@ function CloudScene() {
       {/* sparkles */}
       <PxSparkle className="absolute opacity-70" style={{ right: '18%', bottom: '14%' }} px={1.6} />
       <PxStar4 className="absolute opacity-60" style={{ left: '34%', top: '8%' }} px={1.4} />
+      {/* Phase 4.1: gentle float + twinkle */}
+      {ambient && (
+        <div className="absolute right-[6%] top-[34%]" style={{ animation: 'pp-cloud-float 10s ease-in-out infinite' }}>
+          <PxCloud px={1.8} />
+        </div>
+      )}
+      {ambient && (
+        <div className="absolute left-[24%] top-[22%]" style={{ animation: 'pp-twinkle-soft 3.8s ease-in-out infinite' }}>
+          <PxStar px={1.5} />
+        </div>
+      )}
     </>
   );
 }
 
 function VintageScene() {
+  const ambient = useAmbientAnimations();
   return (
     <>
       {/* lace along the top */}
@@ -135,11 +169,18 @@ function VintageScene() {
       </div>
       {/* ink bottle accent */}
       <PxSparkle className="absolute opacity-50" style={{ right: '16%', bottom: '12%' }} px={1.5} />
+      {/* Phase 4.1: letter emerges from the envelope on a slow cycle */}
+      {ambient && (
+        <div className="absolute bottom-[16%] left-[9%]" style={{ animation: 'pp-letter-rise 9s ease-in-out infinite' }}>
+          <PxLetter px={1.8} />
+        </div>
+      )}
     </>
   );
 }
 
 function MinimalScene({ accent }: { accent: string }) {
+  const ambient = useAmbientAnimations();
   return (
     <>
       <PxNotebook className="absolute" style={{ left: '7%', top: '12%' }} px={2} />
@@ -148,6 +189,17 @@ function MinimalScene({ accent }: { accent: string }) {
       <PxStar4 className="absolute opacity-70" style={{ right: '18%', bottom: '14%' }} px={1.7} />
       <PxHeart className="absolute opacity-60" style={{ right: '8%', top: '34%' }} px={1.6} />
       <PxPaperclip className="absolute opacity-55" style={{ left: '30%', top: '8%', transform: 'rotate(-30deg)' }} px={1.5} />
+      {/* Phase 4.1: twinkling sparkle + drifting heart */}
+      {ambient && (
+        <div className="absolute right-[10%] top-[46%]" style={{ animation: 'pp-twinkle 3.6s ease-in-out infinite' }}>
+          <PxSparkle px={1.5} />
+        </div>
+      )}
+      {ambient && (
+        <div className="absolute left-[20%] bottom-[18%]" style={{ animation: 'pp-heart-float 6.5s ease-in-out infinite' }}>
+          <PxHeart px={1.5} />
+        </div>
+      )}
       <div className="absolute" style={{ left: '38%', bottom: '7%', transform: 'rotate(-8deg)' }}>
         <WashiTape width={36} color={`${accent}66`} rotate={0} />
       </div>
@@ -176,9 +228,21 @@ export function TemplatePreview({
   const palette = resolvePalette(template, paletteOverride);
   const Scene = SCENES[template.decor];
 
+  // Pause animations while the card is scrolled out of view.
+  const ref = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.05 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
     <div
-      className={`pointer-events-none relative overflow-hidden rounded-[var(--pp-radius-sm)] border border-[var(--pp-line)] ${className}`}
+      ref={ref}
+      className={`pointer-events-none relative overflow-hidden rounded-[var(--pp-radius-sm)] border border-[var(--pp-line)] ${inView ? '' : 'pp-preview-paused'} ${className}`}
       style={{ height: 92 }}
       aria-hidden="true"
     >

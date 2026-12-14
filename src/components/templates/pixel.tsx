@@ -913,3 +913,44 @@ const FLOWER = [
 export function PxFlower({ px = 2, className, style }: SpriteProps) {
   return <Sprite art={FLOWER} pal={FLOWER_PAL} px={px} className={className} style={style} />;
 }
+
+/* ---------------- Phase 4.1 ambient scenes ---------------- */
+
+const CUP_PAL: Palette = { c: '#f3e7d3', d: '#d9c4a8', k: '#6f4634', s: '#e8d5c0', w: '#8a5a44' };
+const CUPSAUCER = [
+  '..............',
+  '....cccccc....',
+  '...cccccccc...',
+  '..ccwwcccccc..',
+  '..cwwwwccccc..',
+  '..cccccccccc..',
+  '..cccccccccc..',
+  '...cccccccc...',
+  '....cccccc....',
+  '.....cccc.....',
+  '...ssssssss...',
+  '..ssssssssss..',
+];
+
+/** Coffee cup on a saucer — cozy café corner piece (Phase 4.1). */
+export function PxCoffeeCup({ px = 3, className, style }: SpriteProps) {
+  return <Sprite art={CUPSAUCER} pal={CUP_PAL} px={px} className={className} style={style} />;
+}
+
+const LETTER_PAL: Palette = { p: '#f7efdd', d: '#d9c4a8', k: '#8a7a5c' };
+const LETTER = [
+  'ppppppppp',
+  'pddpppppp',
+  'ppppppppp',
+  'plkppkppp',
+  'ppppppppp',
+  'plkpkplkp',
+  'ppppppppp',
+  'pddpppppp',
+  'ppppppppp',
+];
+
+/** Small handwritten letter sheet — vintage envelope scene (Phase 4.1). */
+export function PxLetter({ px = 3, className, style }: SpriteProps) {
+  return <Sprite art={LETTER} pal={LETTER_PAL} px={px} className={className} style={style} />;
+}

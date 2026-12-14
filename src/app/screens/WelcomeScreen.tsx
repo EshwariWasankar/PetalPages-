@@ -6,8 +6,8 @@ import { BottomNav } from '../../components/navigation/BottomNav';
 import { PetalButton, DecoLabel } from '../../components/ui/PetalButton';
 import { EntryCard } from '../../components/diary/EntryCard';
 import { DecoLayer, Petal, Sparkle, BlossomSprig } from '../../components/decorations/Decorations';
-import { PxBlossom5, PxHeart, PxOpenBook, PxStar4 } from '../../components/templates/pixel';
-import { useDiary } from '../state/DiaryContext';
+import { PxBlossom5, PxHeart, PxOpenBook, PxSparkle, PxStar4 } from '../../components/templates/pixel';
+import { useDiary, useAmbientAnimations } from '../state/DiaryContext';
 import { toCardData, entryPreview } from '../utils/entryDisplay';
 
 /** Rotating gentle greetings — local metadata only, no LLM calls (spec §19). */
@@ -31,6 +31,7 @@ function timeGreeting(): string {
 export function WelcomeScreen() {
   const navigate = useNavigate();
   const diary = useDiary();
+  const ambient = useAmbientAnimations();
 
   // Home shows the 5 latest saved entries; unfinished drafts get a
   // "continue writing" strip so nothing written is ever lost.
@@ -106,6 +107,16 @@ export function WelcomeScreen() {
             <PxBlossom5 px={2} className="absolute right-4 top-4 opacity-85" />
             <PxHeart px={1.8} className="absolute left-4 top-[38%] opacity-70" />
             <PxStar4 px={1.5} className="absolute bottom-5 right-6 opacity-60" />
+            {ambient && (
+              <>
+                <div className="absolute -right-1.5 top-2" style={{ animation: 'pp-twinkle-soft 4s ease-in-out infinite' }}>
+                  <PxSparkle px={1.6} />
+                </div>
+                <div className="absolute -left-1 bottom-3" style={{ animation: 'pp-twinkle-soft 4.8s ease-in-out 1.1s infinite' }}>
+                  <PxSparkle px={1.4} />
+                </div>
+              </>
+            )}
 
             <DecoLabel>{dateLabel}</DecoLabel>
             <h1 className="mt-2 text-[26px] font-bold leading-tight text-[var(--pp-ink)]">

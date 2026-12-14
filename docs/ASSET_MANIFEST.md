@@ -131,6 +131,7 @@ Note: JPEG decorations have no transparency — if used at runtime they need bac
 | Asset | Path | Source | License | Usage |
 |---|---|---|---|---|
 | side-peeking-tight.webp | `src/assets/mascot/` | Derived from `side-peeking.webp` (alpha-bbox crop) | Third-party (see ASSET_LICENSES.md) | `/new` side-peek mascot (~1/3 card height) |
-| Pixel sprite library (~50 sprites) | `src/components/templates/pixel.tsx` | Original hand-authored SVG | Project-owned | Template paper/edge/sheet/preview/screen decorations |
+| Pixel sprite library (~52 sprites, incl. `PxCoffeeCup`, `PxLetter` added Phase 4.1) | `src/components/templates/pixel.tsx` | Original hand-authored SVG | Project-owned | Template paper/edge/sheet/preview/screen/ambient decorations |
 | On-paper decor system | `src/components/templates/PaperDecor.tsx` | Original compositions | Project-owned | `PaperDecorInside` (paper margins/corners), `PaperEdgeDecor` (boundary-overlap stickers), `SheetDecor` (bottom-sheet vignettes) |
 | Illustrated template previews | `src/components/templates/TemplatePreview.tsx` | Original compositions | Project-owned | Dedicated mini-scene per template in selector cards |
+| Ambient animation scenes | `src/components/templates/Ambient.tsx` + `pp-*` keyframes in `src/styles/tokens.css` | Original compositions of sprite library + CSS | Project-owned | Phase 4.1 edge scenes (petals, steam, cloud, letter) + screen micro-animations; transform/opacity-only |

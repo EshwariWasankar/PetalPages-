@@ -128,6 +128,28 @@ Legend: ⬜ NOT STARTED · 🔵 IN PROGRESS · 🟢 IMPLEMENTED · ✅ TESTED ·
 - `notify` SFX has no trigger yet (no notification system exists); `message` awaits the Phase-6 companion
 - Actual audible quality/loudness on device speakers not human-verified — levels normalized to ≈-21 LUFS and volumes default conservative (0.7 signature / 0.6 SFX)
 
+## Phase 4.1 — Ambient pixel-art animations — ✅ TESTED (awaiting owner review)
+
+- [x] **Ambient architecture**: `AmbientContext` in `DiaryContext.tsx` exposes `useAmbientAnimations()` — true only when `settings.ambientMotion` AND NOT `settings.reduceMotion` AND NOT `prefers-reduced-motion` AND tab visible (`visibilitychange`). New persisted setting **Appearance → Ambient animations** (default ON). All animation layers are `pointer-events-none` + `aria-hidden`, transform/opacity-only CSS keyframes — no new dependencies
+- [x] **Per-template edge scenes** (`src/components/templates/Ambient.tsx` + `PaperDecor.tsx` edge sets, rendered ABOVE the paper at `z-20` in the `-inset-4` overlap layer — fixes the historic "hidden behind opaque paper" bug):
+  - **Sakura Notes**: existing branch/floral corner cluster + 3 staggered falling petals/blossoms confined to a 110×130px upper-right gutter, 7–9 s cycles
+  - **Cozy Cafe**: `PxCoffeeCup`+saucer+cookie on bottom-left paper corner (bottom-right kept clear for mascot) + 3 steam trails rising every ~3.4–4.1 s; duplicate inside-paper mug cluster removed
+  - **Cloud Journal**: small pastel cloud floating 10 s loop + 2 twinkling star/sparkle accents near top-left border
+  - **Vintage Bloom**: `PxEnvelope`+wax seal bottom-left; `PxLetter` emerges on a 9 s `pp-letter-rise` cycle (envelope/seal stay stationary)
+  - **Adaptive Diary / My Color**: subtle sparkle twinkle + drifting heart + accent-tinted diamond (`MinimalAmbientAccents`), harmonized with the palette accent
+- [x] **Stationary fallback**: when ambient is off, animated layers unmount but all stationary artwork (cup, envelope, cloud, branch, flowers) remains — verified 41 SVG nodes still rendered with motion stopped
+- [x] **TemplateBackdrop**: sakura petal drift confined to edge gutters (was full-screen); all backdrop animations gated by the ambient context; static sprites remain when off
+- [x] **TemplatePreview**: each card shows a miniature animated scene (petals for Sakura, second steam trail for Cafe, floating cloud + twinkle for Cloud, letter-rise for Vintage, sparkle+heart for Minimal); `IntersectionObserver` pauses off-screen cards via `.pp-preview-paused`
+- [x] **Screen micro-animations**: Home greeting card — 2 twinkling gold sparkles (mascot untouched); Calendar — `PxButterfly` fluttering near floral border (7 s); Archive empty state — notebook⇄open-book crossfade (6 s, only when no entries); Splash — `pp-bloom` pixel flower on the wordmark card; BottomSheet headers already carry `SheetDecor` variants
+- [x] **New sprites** (all original, hand-authored in `pixel.tsx`): `PxCoffeeCup`, `PxLetter` + reuse of existing library — no external assets downloaded, no emoji used
+- [x] **New keyframes** in `tokens.css`: `pp-petal-fall`, `pp-steam-rise`, `pp-cloud-float`, `pp-letter-rise`, `pp-bloom`, `pp-heart-float`, `pp-notebook-open`, `pp-twinkle-soft` (+ existing `pp-flutter`, `pp-float-soft`, `pp-cloud-drift`, `pp-drift-down`)
+- [x] Verification: `tests/e2e/ambient-check.mjs` **21/21** — per-template running-animation counts, no page errors, no horizontal overflow at 320/360/390/412/430px, ambient-off keeps stationary art with motion stopped, `prefers-reduced-motion` suppresses ambient, preview sprite scenes render, micro-animation screens error-free; `ambient-demos.mjs` recorded **6 WebM demos** → `tests/e2e/demos/ambient-*.webm`; regression: vitest 14/14, tsc/eslint/build clean
+
+**Known Phase-4.1 limitations:**
+- WebM demos are Playwright recordings (not GIFs) — sufficient as motion evidence; convert to GIF later if needed for docs
+- `pp-notebook-open` is an opacity crossfade between closed/open sprites rather than a true page-turn — deliberately restrained
+- Animations are CSS-only; very low-end devices rely on browser compositing (transform/opacity only, so GPU-friendly)
+
 ## Phase 5 — Backend + real LLM integration — ⬜ NOT STARTED
 **Blocker noted:** requires owner-provided/approved LLM API credentials.
 

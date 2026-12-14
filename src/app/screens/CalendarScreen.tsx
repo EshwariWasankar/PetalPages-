@@ -5,11 +5,11 @@ import { BottomNav } from '../../components/navigation/BottomNav';
 import { EntryCard } from '../../components/diary/EntryCard';
 import { ScreenHeader } from '../../components/ui/primitives';
 import {
-  PxBlossom5, PxBow, PxCalendar, PxFlower, PxLeaf, PxNotebook,
+  PxBlossom5, PxBow, PxButterfly, PxCalendar, PxFlower, PxLeaf, PxNotebook,
   PxOpenBook, PxPetal, PxSparkle, PxStar, PxStar4, PxSprout,
 } from '../../components/templates/pixel';
 import { templateById, type TemplateId } from '../../domain/constants/templates';
-import { useDiary } from '../state/DiaryContext';
+import { useDiary, useAmbientAnimations } from '../state/DiaryContext';
 import { toCardData } from '../utils/entryDisplay';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -51,6 +51,7 @@ function entryAccent(templateId: string): string {
 export function CalendarScreen() {
   const navigate = useNavigate();
   const diary = useDiary();
+  const ambient = useAmbientAnimations();
   const entries = diary.entries;
   const today = new Date();
   const [cursor, setCursor] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
@@ -151,6 +152,16 @@ export function CalendarScreen() {
           <div className="absolute -bottom-4 -left-3 z-10"><PxNotebook px={2.2} /></div>
           {/* ribbon bow — lower-right corner */}
           <div className="absolute -bottom-3.5 -right-2.5 z-10"><PxBow px={2} /></div>
+          {/* Phase 4.1: tiny butterfly fluttering near the floral border */}
+          {ambient && (
+            <div
+              className="absolute -right-2 top-9 z-10"
+              style={{ animation: 'pp-flutter 7s ease-in-out infinite' }}
+              aria-hidden="true"
+            >
+              <PxButterfly px={1.8} />
+            </div>
+          )}
 
           <div
             className="relative rounded-[22px] border p-4 shadow-[var(--pp-shadow-md)]"

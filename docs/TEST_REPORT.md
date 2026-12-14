@@ -83,3 +83,32 @@ Also covered: multiple attachment methods in one DB, no duplicate drafts
   after the Tiptap install — not yet triaged (build/test unaffected).
 - Mascot WebP art remains third-party copyrighted — must be resolved
   before APK distribution (standing flag since Phase 1).
+
+---
+
+# Phase 4.1 — Ambient pixel-art animations
+
+## Automated checks — `tests/e2e/ambient-check.mjs` — 21/21 PASS
+
+- Per-template running-animation counts (computed `animation-play-state`):
+  Sakura 13, Cozy Cafe 8, Cloud Journal 14, Vintage Bloom 2, Adaptive Diary 8,
+  My Color 8 animated nodes; zero page errors on all six.
+- No horizontal overflow at 320 / 360 / 390 / 412 / 430 px widths.
+- Ambient OFF (Settings → Appearance → Ambient animations): motion stops
+  (1 residual node = mascot entrance) while 41 stationary SVG decorations
+  remain rendered.
+- `prefers-reduced-motion: reduce` emulation suppresses ambient animation.
+- Template preview cards render sprite mini-scenes (19 preview SVGs).
+- Home / Calendar / Archive screens render without errors.
+
+## Demonstrations
+
+- `tests/e2e/demos/ambient-{sakura-notes,cozy-cafe,cloud-journal,vintage-bloom,adaptive-diary,my-color}.webm`
+  — ~9 s Playwright recordings per template showing petals falling, steam
+  rising, cloud floating, letter emerging.
+- Screenshots: `tests/e2e/shots/ambient-*.png` (per-template a/b phases,
+  width sweep, desktop, ambient-off, previews, home/calendar/archive).
+
+## Regression
+
+vitest 14/14 · tsc clean · eslint clean · `vite build` clean.

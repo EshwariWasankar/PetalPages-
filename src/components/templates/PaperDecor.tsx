@@ -6,13 +6,17 @@ import {
   PxCafeSign,
   PxCloud, PxCloud2, PxSleepyCloud, PxMoon2, PxHangStar, PxStar4,
   PxStar, PxSparkle,
-  PxEnvelope, PxSeal, PxPressedFlower, PxBotanical, PxStamp,
+  PxPressedFlower, PxBotanical, PxStamp,
   PxBook, PxRibbon,
   PxPencil, PxNotebook, PxOpenBook, PxInkBottle, PxPalette, PxBrush,
   PxHeadphones, PxMusicNote, PxRadio, PxCalendar,
   PxPaperclip, PxHeart, PxFlower,
 } from './pixel';
 import type { WritingTemplate } from '../../domain/constants/templates';
+import {
+  SakuraCornerPetals, CafeCupSteam, CloudEdgeFloat, VintageLetterScene, MinimalAmbientAccents,
+} from './Ambient';
+import { useAmbientAnimations } from '../../app/state/DiaryContext';
 
 type Decor = WritingTemplate['decor'];
 
@@ -74,14 +78,8 @@ function CafeInside({ compact }: { compact?: boolean }) {
       {/* right margin pastries */}
       <PxCookie px={1.8} className="absolute opacity-70" style={{ right: 12, top: '26%' }} />
       {!compact && <PxMacaron px={1.5} className="absolute opacity-60" style={{ right: 10, top: '52%' }} />}
-      {/* bottom-left café corner: steaming cup + pastry + washi */}
-      <div className="absolute flex items-end gap-0.5" style={{ left: 10, bottom: 16 }}>
-        <div className="relative">
-          <PxSteam px={1.4} className="pp-steam-rise absolute -top-3 left-1/2 -translate-x-1/2" style={{ animation: 'pp-steam-rise 2.8s ease-out infinite' }} />
-          <PxMug px={2.5} />
-        </div>
-        <PxCookie px={1.9} className="opacity-80" />
-      </div>
+      {/* bottom-left margin: small bean motif (the animated cup scene owns the corner) */}
+      <PxBean px={1.8} className="absolute opacity-70" style={{ left: 12, bottom: 20, transform: 'rotate(-15deg)' }} />
       <div className="absolute" style={{ left: 12, bottom: 4, transform: 'rotate(16deg)' }}>
         <WashiTape width={44} color="rgba(210,163,81,0.45)" rotate={0} />
       </div>
@@ -120,12 +118,8 @@ function VintageInside({ compact }: { compact?: boolean }) {
       {!compact && <PxPressedFlower px={1.5} className="absolute opacity-60" style={{ left: 10, top: '60%' }} />}
       <PxRibbon px={1.6} className="absolute opacity-70" style={{ right: 12, top: '30%' }} />
       {!compact && <PxStamp px={1.5} className="absolute opacity-60" style={{ right: 10, top: '56%' }} />}
-      {/* bottom-left vintage stationery scene */}
-      <div className="absolute flex items-end" style={{ left: 10, bottom: 18 }}>
-        <PxEnvelope px={2.5} />
-        <PxSeal px={1.7} className="-ml-2 opacity-90" style={{ transform: 'translateY(2px)' }} />
-        <PxPressedFlower px={1.5} className="ml-0.5 opacity-80" />
-      </div>
+      {/* bottom-left margin: pressed flower (the animated envelope scene owns the corner) */}
+      <PxPressedFlower px={1.7} className="absolute opacity-80" style={{ left: 12, bottom: 20 }} />
       <PxRibbon px={1.5} className="absolute opacity-60" style={{ right: 12, bottom: 20 }} />
     </>
   );
@@ -216,17 +210,22 @@ function SakuraEdge() {
       <div className="absolute left-[22%] -top-1" style={{ transform: 'rotate(-5deg)' }}>
         <WashiTape width={72} color="rgba(244,183,203,0.45)" rotate={0} />
       </div>
+      {/* Phase 4.1: petals drifting near the upper-right corner */}
+      <SakuraCornerPetals />
     </>
   );
 }
 
 function CafeEdge() {
+  const ambient = useAmbientAnimations();
   return (
     <>
       {/* top-left: steaming mug + croissant café scene */}
       <div className="absolute -left-2 -top-4 flex items-end">
         <div className="relative mr-1">
-          <PxSteam px={1.5} className="pp-steam-rise absolute -top-4 left-1/2 -translate-x-1/2" style={{ animation: 'pp-steam-rise 2.8s ease-out infinite' }} />
+          {ambient && (
+            <PxSteam px={1.5} className="pp-steam-rise absolute -top-4 left-1/2 -translate-x-1/2" style={{ animation: 'pp-steam-rise 2.8s ease-out infinite' }} />
+          )}
           <PxMug px={3.1} />
         </div>
         <PxCroissant px={2} className="mb-1" />
@@ -252,6 +251,8 @@ function CafeEdge() {
           borderRadius: 2,
         }}
       />
+      {/* Phase 4.1: steaming cup + saucer on the bottom-left corner */}
+      <CafeCupSteam />
     </>
   );
 }
@@ -282,6 +283,8 @@ function CloudEdge() {
       <div className="absolute -top-2 left-[38%] opacity-70" style={{ animation: 'pp-cloud-drift 30s ease-in-out infinite alternate' }}>
         <PxCloud px={1.8} />
       </div>
+      {/* Phase 4.1: small floating cloud + twinkling stars, top-left */}
+      <CloudEdgeFloat />
     </>
   );
 }
@@ -299,17 +302,18 @@ function VintageEdge() {
         <PxStamp px={2.2} className="rotate-6" />
         <PxRibbon px={1.6} className="mt-2 opacity-90" />
       </div>
-      {/* bottom-left: envelope + wax seal + pressed flowers */}
-      <div className="absolute -bottom-4 -left-2 flex items-end">
-        <PxEnvelope px={2.8} />
-        <PxSeal px={1.6} className="-ml-2 opacity-95" style={{ transform: 'translateY(2px)' }} />
-        <PxPressedFlower px={1.6} className="ml-0.5 opacity-85" />
+      {/* bottom-left: pressed flowers (the animated envelope scene owns the corner) */}
+      <div className="absolute -bottom-4 left-16 flex items-end">
+        <PxPressedFlower px={1.8} className="opacity-85" />
+        <PxLeaf px={1.5} className="-ml-1 opacity-75" />
       </div>
       {/* bottom-right: small book + ribbon (mascot-adjacent, kept low) */}
       <PxBook px={2.1} className="absolute opacity-80" style={{ right: 30, bottom: 10 }} />
       <PxRibbon px={1.4} className="absolute opacity-60" style={{ right: 14, bottom: 16 }} />
       {/* lace along top edge */}
       <LaceStrip width={140} color="rgba(179,154,105,0.5)" className="absolute left-[30%] -top-0.5" />
+      {/* Phase 4.1: envelope opens, letter emerges — bottom-left */}
+      <VintageLetterScene />
     </>
   );
 }
@@ -324,6 +328,8 @@ function MinimalEdge({ accent }: { accent: string }) {
       <div className="absolute left-[34%] -top-1.5" style={{ transform: 'rotate(-6deg)' }}>
         <WashiTape width={56} color={`${accent}66`} rotate={0} />
       </div>
+      {/* Phase 4.1: subtle animated accents (sparkle + heart, accent-tinted) */}
+      <MinimalAmbientAccents accent={accent} />
     </>
   );
 }

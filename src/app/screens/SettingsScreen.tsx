@@ -170,6 +170,12 @@ export function SettingsScreen() {
           <SettingsGroup title="Appearance">
             <SettingsRow
               icon={<Sparkles width={18} height={18} />}
+              title="Ambient animations"
+              subtitle="Gentle motion on decorations & previews"
+              trailing={<Toggle checked={s.ambientMotion} onChange={(v) => set({ ambientMotion: v })} label="Ambient animations" />}
+            />
+            <SettingsRow
+              icon={<Sparkles width={18} height={18} />}
               title="Reduce motion"
               subtitle="Calmer animations"
               trailing={<Toggle checked={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} label="Reduce motion" />}

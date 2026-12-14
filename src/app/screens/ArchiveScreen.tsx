@@ -5,9 +5,9 @@ import { BottomNav } from '../../components/navigation/BottomNav';
 import { EntryCard } from '../../components/diary/EntryCard';
 import { Mascot } from '../../components/mascot/Mascot';
 import { FilterChip, ScreenHeader } from '../../components/ui/primitives';
-import { PxBook, PxNotebook, PxStar4 } from '../../components/templates/pixel';
+import { PxBook, PxNotebook, PxOpenBook, PxStar4 } from '../../components/templates/pixel';
 import { TEMPLATE_LIST, type TemplateId } from '../../domain/constants/templates';
-import { useDiary } from '../state/DiaryContext';
+import { useDiary, useAmbientAnimations } from '../state/DiaryContext';
 import { toCardData } from '../utils/entryDisplay';
 
 type Filter = 'all' | 'favorites' | TemplateId;
@@ -19,6 +19,7 @@ type Filter = 'all' | 'favorites' | TemplateId;
 export function ArchiveScreen() {
   const navigate = useNavigate();
   const diary = useDiary();
+  const ambient = useAmbientAnimations();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [tagFilter, setTagFilter] = useState<string | null>(null);
@@ -166,6 +167,16 @@ export function ArchiveScreen() {
                   ? 'Your first entry is just a tap away.'
                   : 'Try a different search or filter.'}
               </p>
+              {diary.entries.length === 0 && ambient && (
+                <div className="relative mx-auto mt-4 h-16 w-20" aria-hidden="true">
+                  <div className="absolute inset-0" style={{ animation: 'pp-notebook-open 6s ease-in-out infinite' }}>
+                    <PxNotebook px={4} className="mx-auto" />
+                  </div>
+                  <div className="absolute inset-0" style={{ animation: 'pp-notebook-open 6s ease-in-out infinite reverse' }}>
+                    <PxOpenBook px={4} className="mx-auto" />
+                  </div>
+                </div>
+              )}
               {diary.entries.length === 0 && (
                 <button
                   onClick={() => navigate('/new')}
