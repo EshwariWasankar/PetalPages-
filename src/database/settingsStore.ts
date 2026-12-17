@@ -27,6 +27,9 @@ export interface AppSettings {
   privacyScreen: boolean;
   appLockEnabled: boolean;
   adaptivePaletteEnabled: boolean;
+  /** Phase 5 consent: allow diary text to be sent to the backend LLM for
+   *  emotional analysis. Off by default — the diary works fully without it. */
+  aiAnalysisEnabled: boolean;
   defaultPaperStyle: PaperStyle;
   defaultPaperTexture: boolean;
 }
@@ -52,6 +55,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   privacyScreen: true,
   appLockEnabled: false,
   adaptivePaletteEnabled: true,
+  aiAnalysisEnabled: false,
   defaultPaperStyle: 'ruled',
   defaultPaperTexture: true,
 };

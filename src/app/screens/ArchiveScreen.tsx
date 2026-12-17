@@ -74,7 +74,7 @@ export function ArchiveScreen() {
           title="Archive"
           onBack={() => navigate(-1)}
           action={
-            <Mascot expression="wink" size="xs" hideBubble className="mr-1" />
+            <Mascot expression="wink" size="sm" hideBubble className="mr-1" />
           }
         />
 

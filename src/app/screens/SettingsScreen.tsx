@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  Brush, Cloud, Download, KeyboardMusic, Lock, MagicEdit,
+  Brush, Cloud, Download, Heart, KeyboardMusic, Lock, MagicEdit,
   Music, Sparkles, Trash, User,
 } from 'pixelarticons/react';
 import { ScreenHeader, SettingsGroup, SettingsRow, Toggle } from '../../components/ui/primitives';
@@ -123,13 +123,19 @@ export function SettingsScreen() {
           <SettingsGroup title="Companion">
             <SettingsRow
               icon={<Sparkles width={18} height={18} />}
+              title="AI analysis"
+              subtitle="Allow diary text to be sent to the backend for emotional insights"
+              trailing={<Toggle checked={s.aiAnalysisEnabled} onChange={(v) => set({ aiAnalysisEnabled: v })} label="AI analysis" />}
+            />
+            <SettingsRow
+              icon={<User width={18} height={18} />}
               title="AI companion (Anya)"
               subtitle={s.companionEnabled ? 'On — optional insights' : 'Off — diary works fully without her'}
               onClick={() => {}}
               trailing={<Toggle checked={s.companionEnabled} onChange={(v) => set({ companionEnabled: v })} label="AI companion" />}
             />
             <SettingsRow
-              icon={<Sparkles width={18} height={18} />}
+              icon={<Heart width={18} height={18} />}
               title="Companion reactions"
               subtitle="Expressions while you write"
               onClick={() => {}}

@@ -16,6 +16,8 @@ function normalizeEntry(e: DiaryEntry): DiaryEntry {
     paperTexture: e.paperTexture ?? true,
     accentColor: e.accentColor ? normalizeHex(e.accentColor) : null,
     presetId: e.presetId ?? null,
+    dominantMood: e.dominantMood ?? null,
+    aiPalette: e.aiPalette ?? null,
   };
 }
 

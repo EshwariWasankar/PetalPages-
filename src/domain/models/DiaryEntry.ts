@@ -1,5 +1,5 @@
 import type { TemplateId } from '../constants/templates';
-import type { PaperStyle } from '../palette/palettes';
+import type { PaletteOverride, PaperStyle } from '../palette/palettes';
 
 /** Diary domain models — spec §21. */
 
@@ -40,8 +40,13 @@ export interface DiaryEntry {
    *  later preset edits never mutate saved entries) */
   presetId: string | null;
   contentRevision: number;
-  /** Optional mood label captured at save time (keyword hint until Phase 5) */
+  /** Optional mood label captured at save time (companion expression) */
   moodLabel: string | null;
+  /** Phase 5: final accepted dominant emotion category from LLM analysis */
+  dominantMood?: string | null;
+  /** Phase 5: saved AI-adapted palette snapshot (validated pastel override).
+   *  Frozen at save time — later analysis never mutates a saved entry. */
+  aiPalette?: PaletteOverride | null;
 }
 
 export interface Attachment {

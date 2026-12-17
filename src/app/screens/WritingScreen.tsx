@@ -22,11 +22,14 @@ import { WRITING_FONTS, writingFontById, type WritingFontId } from '../../domain
 import { SOUNDSCAPES, soundscapeById } from '../../domain/constants/soundscapes';
 import { MY_COLOR_SWATCHES, TEMPLATE_LIST, templateById, type TemplateId } from '../../domain/constants/templates';
 import type { MascotExpression } from '../../domain/constants/emotions';
+import { MASCOT_EXPRESSIONS } from '../../domain/constants/emotions';
 import type { DiaryEntry } from '../../domain/models/DiaryEntry';
 import { useDiary } from '../state/DiaryContext';
 import { sanitizeEditorHtml, htmlToPlainText } from '../../database/sanitize';
 import { listPresets, savePreset, deletePreset, type TemplatePreset } from '../../database/presetsStore';
-import { resolveEntryPalette, normalizeHex, type PaperStyle } from '../../domain/palette/palettes';
+import { resolveEntryPalette, normalizeHex, validatePalette, writingMode as resolveWritingMode, type PaperStyle, type PaletteOverride } from '../../domain/palette/palettes';
+import { useEmotionAnalysis } from '../hooks/useEmotionAnalysis';
+import type { AnalyzeResponse } from '../../services/api/petalApi';
 import { AttachmentImage, Sticker, insertImageFile, insertSticker, imageFilesFrom } from '../editor/extensions';
 import { STICKERS, STICKER_CATEGORIES, stickerSvg, type StickerCategory } from '../editor/stickerArt';
 import { audio } from '../../services/audio/AudioManager';
@@ -92,6 +95,9 @@ export function WritingScreen() {
   const [title, setTitle] = useState('');
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [mascotExpr, setMascotExpr] = useState<MascotExpression>('neutral-listening');
+  const [companionMessage, setCompanionMessage] = useState<string | null>(null);
+  const [aiPalette, setAiPalette] = useState<PaletteOverride | null>(null);
+  const [dominantMood, setDominantMood] = useState<string | null>(null);
   const [hasTyped, setHasTyped] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('idle');
 
@@ -104,11 +110,62 @@ export function WritingScreen() {
   const pendingHtml = useRef<string | null>(null);
   const loadingRef = useRef(false);
   const selRef = useRef<{ from: number; to: number } | null>(null);
+  const mascotExprRef = useRef<MascotExpression>('neutral-listening');
+  const msgTimerRef = useRef<number | null>(null);
+  const lastAnalysisAtRef = useRef(0);
   const [attachError, setAttachError] = useState(false);
   const [stickerCat, setStickerCat] = useState<StickerCategory>('botanical');
 
   const font = writingFontById(fontId);
   const template = templateById(templateId);
+
+  // ── Phase 5: emotion analysis (enabled by user consent) ───────────
+  const enabled = diary.settings.aiAnalysisEnabled;
+  const aiPaletteOverrideRef = useRef<PaletteOverride | null>(null);
+  const controllerRef = useRef<ReturnType<typeof useEmotionAnalysis>['controller'] | null>(null);
+
+  const getSnapshot = useCallback(() => ({
+    text: editorInstanceRef.current?.getText() ?? '',
+    title: title.trim(),
+  }), [title]);
+
+  const getContext = useCallback(() => ({
+    templateId,
+    writingMode: resolveWritingMode(templateId, adaptiveEnabled, customColor),
+    language: null,
+  }), [templateId, adaptiveEnabled, customColor]);
+
+  const onResult = useCallback((resp: AnalyzeResponse) => {
+    const ctrl = controllerRef.current;
+    if (!ctrl) return;
+    const decision = ctrl.decide(resp, mascotExprRef.current, Date.now(), { activelyTyping: Date.now() - lastAnalysisAtRef.current < 2000 });
+    lastAnalysisAtRef.current = Date.now();
+    mascotExprRef.current = decision.expression;
+    setMascotExpr(decision.expression);
+    setDominantMood(decision.dominantMood);
+    if (decision.message) {
+      setCompanionMessage(decision.message);
+      if (msgTimerRef.current) window.clearTimeout(msgTimerRef.current);
+      msgTimerRef.current = window.setTimeout(() => setCompanionMessage(null), 9000);
+    }
+    if (decision.palette) {
+      aiPaletteOverrideRef.current = decision.palette;
+      setAiPalette(decision.palette);
+    }
+  }, []);
+
+  const onOffline = useCallback(() => {}, []);
+
+  const hook = useEmotionAnalysis({
+    enabled,
+    getSnapshot,
+    getContext,
+    expressions: MASCOT_EXPRESSIONS,
+    onResult,
+    onOffline,
+  });
+  const { noteChange } = hook;
+  controllerRef.current = hook.controller;
 
   // ── Journaling soundscape lifecycle (spec §12) ────────────────
   // Entering writing mode swaps signature music for the soundscape;
@@ -141,15 +198,24 @@ export function WritingScreen() {
     setAccentColor(e.accentColor);
     setPresetId(e.presetId);
     setHasTyped(!!e.plainText);
+    setAiPalette(e.aiPalette ?? null);
+    setDominantMood(e.dominantMood ?? null);
     pendingHtml.current = e.contentHtml || '';
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingId, diary.ready]);
 
   // ── Palette (Phase-3 engine: mode-aware, validated) ─────────────
+  // AI-adapted palettes only apply in adaptive modes (spec §36/§45).
+  const mode = resolveWritingMode(templateId, adaptiveEnabled, customColor);
+  const aiOverride = mode === 'adaptive' || mode === 'adaptive-template' ? aiPalette ?? undefined : undefined;
   const resolved = useMemo(
-    () => resolveEntryPalette({ templateId, customColor, adaptiveTemplateEnabled: adaptiveEnabled, accentColor }),
-    [templateId, customColor, adaptiveEnabled, accentColor],
+    () => resolveEntryPalette(
+      { templateId, customColor, adaptiveTemplateEnabled: adaptiveEnabled, accentColor },
+      aiOverride,
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [templateId, customColor, adaptiveEnabled, accentColor, aiPalette],
   );
   const paletteOverride = resolved.override;
   const palette = resolved.palette;
@@ -204,8 +270,10 @@ export function WritingScreen() {
       accentColor: accentColor ? normalizeHex(accentColor) : null,
       presetId,
       moodLabel: mascotExpr === 'neutral-listening' ? null : mascotExpr,
+      dominantMood: dominantMood,
+      aiPalette: aiPalette,
     };
-  }, [title, templateId, customColor, adaptiveEnabled, fontId, fontSize, soundscapeId, paperStyle, paperTexture, accentColor, presetId, mascotExpr]);
+  }, [title, templateId, customColor, adaptiveEnabled, fontId, fontSize, soundscapeId, paperStyle, paperTexture, accentColor, presetId, mascotExpr, dominantMood, aiPalette]);
 
   const doPersist = useCallback(async (opts?: { markSaved?: boolean }) => {
     if (!dirtyRef.current && !opts?.markSaved) return;
@@ -375,15 +443,9 @@ export function WritingScreen() {
       if (text.trim().length > 0 || html.includes('data-attachment') || html.includes('data-sticker')) {
         setHasTyped(true);
       }
-      // local keyword mood hint (placeholder until Phase 5)
-      const lower = text.toLowerCase();
-      const pick: MascotExpression =
-        /!{2,}|haha|lol|funny/.test(lower) ? 'laughing'
-        : /miss|remember|used to|back then/.test(lower) ? 'curious'
-        : /sad|cry|hurt|lonely|miss you/.test(lower) ? 'concerned'
-        : /thankful|grateful|happy|love|good day/.test(lower) ? 'happy'
-        : 'neutral-listening';
-      setMascotExpr(pick);
+      // Phase 5: hook analysis scheduler (if enabled)
+      noteChange();
+      lastAnalysisAtRef.current = Date.now();
       latest.current.scheduleSave();
     },
   });
@@ -670,7 +732,7 @@ export function WritingScreen() {
               <Mascot
                 expression={mascotExpr}
                 size="lg"
-                message={hasTyped ? null : 'however today goes, it counts.'}
+                message={companionMessage}
               />
             </div>
           </div>

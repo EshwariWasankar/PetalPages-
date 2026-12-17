@@ -54,3 +54,9 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.suo
+
+# secrets
+.env
+.env.*
+!.env.example
+backend/.env
